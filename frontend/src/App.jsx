@@ -39,8 +39,41 @@ export default function App() {
     return () => window.removeEventListener("mindcare:session-ended", onSessionEnded);
   }, []);
 
+  // Who's signed in? The backend can take a few seconds to wake up (Cloud Run scales to zero when
+  // nobody is using it), so after 1.5 s we show the public home page instead of a blank "Loading...",
+  // and keep checking in the background. Nobody has to refresh the page.
+  const [slowStart, setSlowStart] = useState(false); // still waiting after 1.5 s
+  const [connecting, setConnecting] = useState(true); // the server hasn't answered yet
   useEffect(() => {
-    getMe().then(setUser).catch(() => setUser(null));
+    let cancelled = false;
+    let retryTimer;
+    const slowTimer = setTimeout(() => setSlowStart(true), 1500);
+
+    const check = (attempt) => {
+      getMe()
+        .then((u) => {
+          if (cancelled) return;
+          setConnecting(false);
+          // Don't undo a sign-in the person finished while we were waiting
+          setUser((current) => (current ? current : u));
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setUser((current) => (current === undefined ? null : current)); // show the public page
+          if (attempt < 6) {
+            retryTimer = setTimeout(() => check(attempt + 1), 5000);
+          } else {
+            setConnecting(false);
+          }
+        });
+    };
+    check(1);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(slowTimer);
+      clearTimeout(retryTimer);
+    };
   }, []);
 
   async function handleLogout() {
@@ -63,7 +96,7 @@ export default function App() {
   const closeCrisis = useCallback(() => setCrisisOpen(false), []);
   const crisis = crisisOpen && <CrisisModal user={user} onClose={closeCrisis} />;
 
-  if (user === undefined) {
+  if (user === undefined && !slowStart) {
     return <p className="loading">Loading...</p>;
   }
 
@@ -72,6 +105,7 @@ export default function App() {
     return (
       <>
         <LandingPage
+          connecting={connecting && !user}
           onLogin={() => setAuthView("login")}
           onRegister={() => setAuthView("register")}
           onAnonymous={() => setAuthView("anonymous")}

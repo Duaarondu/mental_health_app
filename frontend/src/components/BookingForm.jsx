@@ -37,8 +37,8 @@ export default function BookingForm({ onBooked }) {
         <p className="muted">No therapists are available to book yet.</p>
       ) : (
         <>
-          <div className="row">
-            <div className="field grow-2">
+          <div className="booking-grid">
+            <div className="field booking-therapist">
               <label htmlFor="book-ther">Therapist</label>
               <select id="book-ther" value={form.therapistId} onChange={set("therapistId")} required>
                 <option value="">Choose a therapist</option>

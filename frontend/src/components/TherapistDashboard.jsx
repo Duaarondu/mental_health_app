@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
-import { cancelAppointment, getAppointments, getCrisisAlerts, resolveCrisisAlert } from "../api.js";
+import { cancelAppointment, getAppointments, getCrisisAlerts, getMessageThreads, resolveCrisisAlert } from "../api.js";
 import { formatWhen, greeting } from "../format.js";
 import AppointmentList from "./AppointmentList.jsx";
+import MessageThread from "./MessageThread.jsx";
+
+// Starting text for a follow-up after a crisis alert; the therapist can edit it before sending.
+const FOLLOW_UP_TEMPLATE =
+  "Hi, I saw that you reached out through MindCare. How are you doing right now? " +
+  "If you're in danger, please call or text 988 or call 911. I'm here, and we can talk more at our next session.";
 
 export default function TherapistDashboard({ user }) {
   const [appointments, setAppointments] = useState([]);
   const [alerts, setAlerts] = useState([]);
+  const [threads, setThreads] = useState([]);
+  const [open, setOpen] = useState(null); // { id, name, draft }
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
+    // Messages load separately so a problem there never hides crisis alerts or the schedule
+    getMessageThreads().then(setThreads).catch(() => {});
     Promise.all([getAppointments(), getCrisisAlerts()])
       .then(([appts, crisis]) => {
         setAppointments(appts);
@@ -20,9 +30,18 @@ export default function TherapistDashboard({ user }) {
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, 30000); // check for new crisis alerts every 30 seconds
+    const timer = setInterval(load, 30000); // check for new crisis alerts and replies every 30 seconds
     return () => clearInterval(timer);
   }, [load]);
+
+  const refreshThreads = useCallback(() => {
+    getMessageThreads().then(setThreads).catch(() => {});
+  }, []);
+
+  function openFollowUp(alert) {
+    const existing = threads.some((t) => t.otherUserId === alert.clientId);
+    setOpen({ id: alert.clientId, name: alert.clientName, draft: existing ? "" : FOLLOW_UP_TEMPLATE });
+  }
 
   async function handleResolve(clientId) {
     try {
@@ -68,8 +87,43 @@ export default function TherapistDashboard({ user }) {
                 <span>
                   <strong>{a.clientName}</strong> pressed "Need help now" and asked you to follow up.
                 </span>
-                <button type="button" className="button primary small" onClick={() => handleResolve(a.clientId)}>
-                  Mark as followed up
+                <span className="row-sm">
+                  <button type="button" className="button primary small" onClick={() => openFollowUp(a)}>
+                    Send follow-up
+                  </button>
+                  <button type="button" className="button outline small" onClick={() => handleResolve(a.clientId)}>
+                    Mark as followed up
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card stack" aria-labelledby="followups-title">
+        <h2 id="followups-title">
+          Follow-up messages
+          {threads.some((t) => t.unread > 0) && (
+            <span className="badge">{threads.reduce((n, t) => n + t.unread, 0)} new</span>
+          )}
+        </h2>
+        {open && (
+          <MessageThread key={open.id} otherUserId={open.id} otherName={open.name} viewer="therapist"
+            draft={open.draft} autoFocus onChanged={refreshThreads} onClose={() => setOpen(null)} />
+        )}
+        {threads.length === 0 && !open ? (
+          <p className="muted">When you send a follow-up to a client, the conversation shows up here.</p>
+        ) : (
+          <ul className="thread-list">
+            {threads.map((t) => (
+              <li key={t.otherUserId}>
+                <button type="button" className={`thread-row${open?.id === t.otherUserId ? " active" : ""}`}
+                  onClick={() => setOpen({ id: t.otherUserId, name: t.otherName, draft: "" })}>
+                  <strong>{t.otherName}</strong>
+                  {t.unread > 0 && <span className="badge">{t.unread}</span>}
+                  <span className="thread-preview">{t.lastFromMe ? "You: " : ""}{t.lastMessage}</span>
+                  <span className="muted">{formatWhen(t.lastAt)}</span>
                 </button>
               </li>
             ))}

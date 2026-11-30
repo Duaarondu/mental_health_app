@@ -106,7 +106,7 @@ export default function CrisisModal({ user, onClose }) {
           <div className="notify-box">
             <div>
               <strong>Let my therapist know I reached out</strong>
-              <p>They'll see an alert on their dashboard and can follow up with you. Nothing is sent unless you press the button.</p>
+              <p>They'll see an alert on their dashboard and may send you a private follow-up message here in MindCare. Nothing is sent unless you press the button.</p>
             </div>
             {alertState.status === "done" ? (
               <p className="success-text" role="status">{alertState.message}</p>
