@@ -12,14 +12,18 @@ const DESCRIPTIONS = {
 
 // The public home page: what everyone sees before signing in.
 // When someone is signed in (user is set), the same page offers "Dashboard" instead of "Log in".
-export default function LandingPage({ user, onLogin, onRegister, onAnonymous, onDashboard, onLogout, onCrisis }) {
+export default function LandingPage({
+  user, connecting = false, onLogin, onRegister, onAnonymous, onDashboard, onLogout, onCrisis,
+}) {
   const [welcome, setWelcome] = useState("");
   const [resources, setResources] = useState([]);
 
+  // Load (or reload, once the server has woken up) the welcome text and resources
   useEffect(() => {
+    if (connecting) return;
     getWelcome().then(setWelcome).catch(() => setWelcome(""));
     getResources().then(setResources).catch(() => setResources([]));
-  }, []);
+  }, [connecting]);
 
   return (
     <>
@@ -53,6 +57,11 @@ export default function LandingPage({ user, onLogin, onRegister, onAnonymous, on
         <section className="landing-hero">
           <div className="container landing-hero-inner">
             {welcome && <p className="landing-eyebrow">{welcome}</p>}
+            {connecting && (
+              <p className="connecting-note" role="status">
+                Connecting to MindCare... the first visit can take a few seconds.
+              </p>
+            )}
             <h1>A calmer place to start.</h1>
             <p className="landing-lead">
               Book sessions with a therapist, check in with yourself, and get help any time you need it. With an
@@ -97,7 +106,7 @@ export default function LandingPage({ user, onLogin, onRegister, onAnonymous, on
           {resources.length > 0 && (
             <section className="stack">
               <h2>Resources</h2>
-              <div className="row-lg">
+              <div className="row-lg landing-resources">
                 {resources.map((name) => (
                   <div className="resource" key={name}>
                     <strong>{name}</strong>

@@ -5,6 +5,7 @@ import AppointmentList from "./AppointmentList.jsx";
 import BookingForm from "./BookingForm.jsx";
 import Journal from "./Journal.jsx";
 import MoodCheckIn from "./MoodCheckIn.jsx";
+import PatientMessages from "./PatientMessages.jsx";
 import ResourceList from "./ResourceList.jsx";
 
 export default function PatientHome({ user, onCrisis }) {
@@ -65,6 +66,8 @@ export default function PatientHome({ user, onCrisis }) {
         </p>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
+
+      <PatientMessages onCrisis={onCrisis} />
 
       <MoodCheckIn entries={entries} onSaved={loadJournal} onWrite={writeAbout} onCrisis={onCrisis} />
 

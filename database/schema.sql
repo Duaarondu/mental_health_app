@@ -60,3 +60,19 @@ CREATE TABLE SESSION_NOTES (
     CONSTRAINT fk_notes_therapist FOREIGN KEY (therapistId) REFERENCES USER(userId) ON DELETE CASCADE,
     CONSTRAINT fk_notes_client FOREIGN KEY (clientId) REFERENCES USER(userId) ON DELETE CASCADE
 );
+
+-- Follow-up messages between a patient and their therapist (e.g. after a crisis alert).
+-- The therapist always writes first. Text is AES-256-GCM encrypted by the app (JOURNAL_KEY).
+CREATE TABLE FOLLOW_UP_MESSAGE (
+    messageId INT AUTO_INCREMENT PRIMARY KEY,
+    clientId INT NOT NULL,
+    therapistId INT NOT NULL,
+    senderId INT NOT NULL,
+    encryptedContent TEXT NOT NULL,
+    sentAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    readAt TIMESTAMP NULL,
+    CONSTRAINT fk_msg_client FOREIGN KEY (clientId) REFERENCES USER(userId) ON DELETE CASCADE,
+    CONSTRAINT fk_msg_therapist FOREIGN KEY (therapistId) REFERENCES USER(userId) ON DELETE CASCADE,
+    CONSTRAINT fk_msg_sender FOREIGN KEY (senderId) REFERENCES USER(userId) ON DELETE CASCADE,
+    INDEX idx_msg_thread (clientId, therapistId, sentAt)
+);

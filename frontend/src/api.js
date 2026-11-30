@@ -4,7 +4,10 @@
 
 const API = "/api";
 
-async function request(path, { method = "GET", body } = {}) {
+async function request(path, { method = "GET", body, timeoutMs } = {}) {
+  // Optional time limit, so a server that's still starting up can't leave a screen waiting forever
+  const controller = timeoutMs ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   let res;
   try {
     res = await fetch(`${API}${path}`, {
@@ -12,9 +15,12 @@ async function request(path, { method = "GET", body } = {}) {
       credentials: "same-origin",
       headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller?.signal,
     });
   } catch {
     throw new Error("Could not reach the server. Please try again in a moment.");
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 
   const text = await res.text();
@@ -45,10 +51,11 @@ async function request(path, { method = "GET", body } = {}) {
 
 // ---------- Auth ----------
 
-// The logged-in user, or null if nobody is signed in
+// The logged-in user, or null if nobody is signed in.
+// Gives up after 10 seconds (throws) if the server doesn't answer, e.g. while it's waking up.
 export async function getMe() {
   try {
-    return await request("/auth/me");
+    return await request("/auth/me", { timeoutMs: 10000 });
   } catch (err) {
     if (err.status === 401) return null;
     throw err;
@@ -104,3 +111,14 @@ export const addJournalEntry = (moodScore, content = "") =>
   request("/journal", { method: "POST", body: { moodScore, content } });
 
 export const deleteJournalEntry = (id) => request(`/journal/${id}`, { method: "DELETE" });
+
+// ---------- Follow-up messages (patient <-> therapist) ----------
+
+// [{ otherUserId, otherName, lastMessage, lastFromMe, lastAt, unread }]
+export const getMessageThreads = () => request("/messages");
+
+// { otherUserId, otherName, canReply, replyNote, messages: [{ id, fromMe, senderName, content, sentAt }] }
+export const getMessageThread = (otherUserId) => request(`/messages/${otherUserId}`);
+
+export const sendMessage = (otherUserId, content) =>
+  request(`/messages/${otherUserId}`, { method: "POST", body: { content } });

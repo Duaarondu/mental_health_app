@@ -133,6 +133,9 @@ On Cloud Run, the app refuses to start if `DEMO_PASSWORD` (while demo data is on
 | GET | `/api/journal` | Patients | Their own check-ins and journal entries, newest first |
 | POST | `/api/journal` | Patients | `{moodScore: 1-5, content}`. Empty `content` = a quick mood check-in. Text is encrypted before it's saved |
 | DELETE | `/api/journal/{id}` | That patient | Delete one of their entries |
+| GET | `/api/messages` | Signed in | My follow-up conversations, with unread counts |
+| GET | `/api/messages/{otherUserId}` | Patient or therapist in that conversation | One conversation; marks the other person's messages read |
+| POST | `/api/messages/{otherUserId}` | Same | `{content}` (max 2,000 characters). The therapist writes first; needs an active booking; encrypted like the journal |
 | POST | `/api/crisis/alert` | Patients | "Let my therapist know": sets `CLIENT_PROFILE.isCrisisActive` |
 | GET | `/api/therapist/alerts` | Therapists | Their patients who asked for help |
 | POST | `/api/therapist/alerts/{clientId}/resolve` | Therapists | Mark an alert as followed up |
@@ -174,3 +177,13 @@ The pipeline in `.github/workflows/ci.yml` runs automatically:
 ---
 
 If you are in crisis, call or text **988** (Suicide & Crisis Lifeline, US) or call **911**.
+
+## Database changes
+
+New tables are added to `database/schema.sql` (used for fresh databases) **and** as a numbered script in `database/migrations/` for databases that already exist. Run the script once before deploying code that needs it, or the app will refuse to start (`ddl-auto=validate`).
+
+| Script | Adds |
+|---|---|
+| `002_follow_up_messages.sql` | `FOLLOW_UP_MESSAGE` table for therapist follow-up messages |
+
+Local Docker: either run the script against the `mysql` container, or reset the database with `docker compose down -v` (this deletes local data).
