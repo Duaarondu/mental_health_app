@@ -122,3 +122,17 @@ export const getMessageThread = (otherUserId) => request(`/messages/${otherUserI
 
 export const sendMessage = (otherUserId, content) =>
   request(`/messages/${otherUserId}`, { method: "POST", body: { content } });
+
+// ---------- AI assistant (patients) ----------
+
+// [{ id, title, startedAt, lastMessageAt }], newest first
+export const getChats = () => request("/chatbot/conversations");
+
+// { id, title, aiAvailable, messages: [{ id, sender: "User" | "Assistant", content, createdAt }] }
+export const getChat = (id) => request(`/chatbot/conversations/${id}`);
+
+// conversationId null = new chat. -> { conversationId, userMessage, reply, crisis }
+export const sendChatMessage = (conversationId, content) =>
+  request("/chatbot/messages", { method: "POST", body: { conversationId, content } });
+
+export const deleteChat = (id) => request(`/chatbot/conversations/${id}`, { method: "DELETE" });

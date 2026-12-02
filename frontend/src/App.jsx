@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getMe, logout } from "./api.js";
 import AuthLayout from "./components/AuthLayout.jsx";
+import ChatbotWidget from "./components/ChatbotWidget.jsx";
 import CrisisModal from "./components/CrisisModal.jsx";
 import Footer from "./components/Footer.jsx";
 import Header from "./components/Header.jsx";
@@ -150,6 +151,10 @@ export default function App() {
     );
   }
 
+  // The AI assistant (bottom-right) is for patients, on every signed-in page
+  const isPatient = user.role === "Client" || user.role === "Anonymous";
+  const chatbot = isPatient && <ChatbotWidget key={user.id} onCrisis={openCrisis} />;
+
   // Signed in, viewing the public home page
   if (page === "home") {
     return (
@@ -160,6 +165,7 @@ export default function App() {
           onLogout={handleLogout}
           onCrisis={openCrisis}
         />
+        {chatbot}
         {crisis}
       </>
     );
@@ -170,6 +176,7 @@ export default function App() {
       <Header user={user} page={page} onNavigate={setPage} onCrisis={openCrisis} onLogout={handleLogout} />
       {user.role === "Therapist" ? <TherapistDashboard user={user} /> : <PatientHome user={user} onCrisis={openCrisis} />}
       <Footer />
+      {chatbot}
       {crisis}
     </>
   );
