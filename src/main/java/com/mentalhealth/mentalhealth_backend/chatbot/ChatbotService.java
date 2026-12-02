@@ -345,7 +345,9 @@ public class ChatbotService {
     public void delete(Integer userId, Integer conversationId) {
         requirePatient(userId);
         ChatbotConversation c = owned(userId, conversationId);
-        messages.deleteForConversation(c.getConversationId());
+        // Remove the messages as entities (not a bulk query), so none still loaded in this
+        // transaction points at the deleted chat
+        messages.deleteAll(messages.findForConversation(c.getConversationId()));
         conversations.delete(c);
     }
 
