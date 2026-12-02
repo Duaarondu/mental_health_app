@@ -1,130 +1,177 @@
-# MindCare: Mental Health Support App
+# MindCare: Mental Health Support Web App
 
-MindCare is a mental health web app for students, built for **CSCI-380** by team **The Ventilators**. Patients can check in on their mood, keep a private journal, book sessions with licensed therapists, message their therapist, talk to an AI wellness assistant, and get crisis help in one tap. Therapists see their schedule and get alerts when one of their patients asks for help.
+**CSCI-380 project by The Ventilators**
 
-> If you are in crisis, call or text **988** (Suicide & Crisis Lifeline, US) or call **911**.
+MindCare connects students with licensed therapists and gives them daily tools to look after their mental health: a mood check-in, a private journal, session booking, messages with their therapist, an AI wellness assistant, and one-tap crisis help.
 
-Want to contribute? Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for the fork and pull request workflow.
-
----
-
-## Contents
-
-1. [Features](#features)
-2. [Tools and technologies](#tools-and-technologies)
-3. [How it fits together](#how-it-fits-together)
-4. [Project structure](#project-structure)
-5. [Running the app](#running-the-app)
-6. [Accounts and login](#accounts-and-login)
-7. [Security and privacy](#security-and-privacy)
-8. [AI assistant](#ai-assistant)
-9. [API](#api)
-10. [Database](#database)
-11. [Deployment](#deployment)
-12. [CI/CD](#cicd)
-13. [Testing](#testing)
-14. [Project history](#project-history)
-15. [Roadmap](#roadmap)
-16. [Team](#team)
+> **In crisis?** Call or text **988** (Suicide & Crisis Lifeline, US) or call **911**.
 
 ---
 
-## Features
+## Start here
 
-**Patients**
-- Daily **mood check-in** (1–5) and a private **journal**; entries are encrypted before they are saved
-- **Book and cancel sessions** with verified therapists (30 or 50 minutes), with checks for past times, double bookings and a limit of 3 upcoming sessions
-- **Follow-up messages** with their therapist (the therapist writes first; needs an active booking)
-- **MindCare Assistant**: an AI chat in the bottom-right corner, with crisis detection in front of it
-- **"Need help now?"** button on every page: 988 call, text and chat, 741741, 911, and "Let my therapist know"
-
-**Anonymous users**
-- "Continue anonymously" with an optional nickname; therapists only ever see the nickname
-- A one-time username and recovery code to come back later
-- Everything a patient can do
-
-**Therapists**
-- Dashboard with their schedule and sessions booked with them
-- **Crisis alerts** from their own patients, marked as followed up when handled
-- Follow-up messages to their patients
-- New therapists must be verified before patients can book them
+| I want to… | Go to |
+|---|---|
+| Understand the idea behind the project | [1. The idea](#1-the-idea) |
+| See what the app can do | [2. What MindCare does](#2-what-mindcare-does) |
+| Compare the proposal with what we built | [3. Proposal vs. what we built](#3-proposal-vs-what-we-built) |
+| Try it or run it on my computer | [6. Try it and run it](#6-try-it-and-run-it) |
+| Understand how the pieces connect | [5. How it fits together](#5-how-it-fits-together) |
+| Make a change and get it merged | [10. Working on the code](#10-working-on-the-code) and [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Look up an endpoint or setting | [15. Reference](#15-reference) |
 
 ---
 
-## Tools and technologies
+## 1. The idea
+
+**The problem.** Many people, including students on our campus, struggle to stay consistent with their mental health care. Getting professional help is hard, and most apps only cover part of what people need.
+
+**What already exists.**
+
+| App | Good at | Missing |
+|---|---|---|
+| Talkspace [1] | Therapy with licensed therapists | Interactive journaling, progress dashboard |
+| Daylio [2] | Journaling and mood tracking | Live sessions with a therapist |
+| BetterHelp [3] | Different kinds of therapy (individual, couples, children), messaging, video sessions | — |
+
+**Our idea.** One web app that puts it all together: therapists *and* daily self-care tools, with patients' data kept private and encrypted. Because it's a website, it works on any device or operating system.
+
+**How we worked.** A hybrid of the **Spiral** and **Prototype** models: build a working version of each feature, check it (especially for privacy and safety risks), then improve it in the next round. We ranked features with **MoSCoW** (see section 3).
+
+---
+
+## 2. What MindCare does
+
+✅ = built and live 🔜 = planned next
+
+### Patients
+- ✅ **Mood check-in** (1–5) once a day
+- ✅ **Private journal**: entries are encrypted before they're saved
+- ✅ **Book and cancel sessions** with verified therapists (30 or 50 minutes)
+- ✅ **Messages** with their therapist (the therapist writes first)
+- ✅ **MindCare Assistant**: an AI chat in the bottom-right corner, with crisis checks in front of it
+- ✅ **"Need help now?"** on every page: 988 (call, text, chat), text HOME to 741741, 911, and "Let my therapist know"
+- ✅ **Resource list**
+- 🔜 **Mood trend chart** on the dashboard
+- 🔜 **Voice call** for booked sessions
+
+### Anonymous users
+- ✅ "Continue anonymously" with an optional nickname; therapists only ever see the nickname
+- ✅ A one-time username and recovery code to come back later
+- ✅ Everything a patient can do
+
+### Therapists
+- ✅ Dashboard with their schedule
+- ✅ **Crisis alerts** from their own patients, marked as followed up when handled
+- ✅ Messages to their patients
+- ✅ Must be verified before patients can book them
+
+### Admin
+- 🔜 Verify therapists, suspend accounts, with every action logged (database tables are ready)
+
+---
+
+## 3. Proposal vs. what we built
+
+### MoSCoW priorities
+
+| Priority | Feature | Status |
+|---|---|---|
+| **Must have** | Therapist access | ✅ Therapist accounts, booking, schedule, messages |
+| | Crisis support | ✅ "Need help now?" screen, therapist alerts, crisis checks in the AI chat |
+| | Dashboard (mood trends) | 🔜 Mood check-ins are saved; the trend chart is next |
+| **Should have** | Mood check-in | ✅ |
+| | Resource library | ✅ Basic resource list |
+| | Screening questionnaires | Not started |
+| **Could have** | Community events | Not started |
+| | Moderated peer support | Not started |
+| | AI support companion (non-diagnostic) | ✅ MindCare Assistant (never diagnoses) |
+| **Won't have** | Medication purchasing | Not built, as planned |
+| | Video calls | Not built; a **voice call** is planned next (tables ready) |
+| | Medical diagnosis | Not built, as planned; the AI is told never to diagnose |
+
+### Who can do what
+
+| Feature | Patient | Therapist | Admin | Status |
+|---|---|---|---|---|
+| Account management | ✅ | ✅ | ✅ | ✅ Sign-up and login (admin login planned) |
+| Daily journaling (encrypted) | ✅ | — | — | ✅ |
+| Mood and progress dashboard | ✅ own | ✅ assigned patients | — | 🔜 Check-ins saved; charts next |
+| Therapy scheduling | ✅ book | ✅ see schedule | — | ✅ |
+| Live sessions in the browser | ✅ | ✅ | — | 🔜 Voice call planned |
+| Community discussion threads | ✅ | ✅ | ✅ moderate | Not started |
+| Therapist session notes | — | ✅ | — | Table ready (`SESSION_NOTES`), not built yet |
+| User and system administration | — | — | ✅ | 🔜 Tables ready |
+
+### What changed from the proposal
+
+| Proposal said | What we did |
+|---|---|
+| MySQL on a local database, backed up by AWS | MySQL on **Google Cloud SQL**, backend on **Google Cloud Run**, frontend on **Vercel** |
+| Three kinds of users | Added a fourth: **anonymous** users |
+| Encrypted journals | Journals, therapist messages and AI chats are all encrypted (AES-256-GCM) |
+| WebRTC video sessions | Not built yet; a voice call is the next step |
+| AI companion as a "could have" | Built, with layered crisis detection |
+| Built in IntelliJ IDEA | Any editor works; builds and tests also run automatically on GitHub |
+
+---
+
+## 4. Tools and technologies
 
 | Area | Tools |
 |---|---|
-| **Backend** | Java 21, Spring Boot 4.1 (Spring Web MVC, Spring Data JPA / Hibernate 7, Spring Security 7, Spring Session JDBC), Maven wrapper |
-| **Frontend** | React 19, Vite 8, plain CSS (responsive; desktop and phone) |
-| **Database** | MySQL 8 (Google Cloud SQL in production; MySQL 8.4 in Docker locally); H2 in-memory for tests |
-| **AI** | Google Gemini API (`generateContent`) through Spring's `RestClient`; model set by `GEMINI_MODEL` |
-| **Encryption** | AES-256-GCM for journal entries, follow-up messages and chatbot messages; BCrypt for passwords |
-| **Hosting** | **Vercel** (frontend), **Google Cloud Run** (backend, region `us-east4`), **Google Cloud SQL** (`mindcare-db`) |
-| **Secrets** | **Google Secret Manager** (database password, `JOURNAL_KEY`, `DEMO_PASSWORD`, `GEMINI_API_KEY`) and Vercel environment variables. Nothing secret is in GitHub |
-| **Containers** | Docker (multi-stage backend image, nginx frontend image), Docker Compose for local runs |
-| **CI/CD** | GitHub Actions: tests and builds on every pull request; images published to GitHub Container Registry on merge to `main` |
-| **Testing** | JUnit 5 + Spring Boot Test (65 backend tests), Playwright browser checks, standalone tests of the crisis detector on 450+ phrases |
-| **Collaboration** | Git and GitHub (fork + pull request workflow, branch per feature), `gcloud` CLI for cloud work |
+| **Frontend** | React 19, Vite 8, HTML and CSS (works on desktop and phone) |
+| **Backend** | Java 21, Spring Boot 4.1 (Spring Web MVC, Spring Data JPA / Hibernate 7, Spring Security 7, Spring Session JDBC), Maven |
+| **Database** | MySQL 8 (Google Cloud SQL live; Docker locally); H2 in-memory database for tests |
+| **AI** | Google Gemini API |
+| **Security** | BCrypt for passwords; AES-256-GCM for journals, messages and AI chats |
+| **Hosting** | Vercel (frontend), Google Cloud Run (backend, `us-east4`), Google Cloud SQL (`mindcare-db`) |
+| **Secrets** | Google Secret Manager and Vercel environment variables (never in GitHub) |
+| **Containers** | Docker and Docker Compose |
+| **CI/CD** | GitHub Actions |
+| **Testing** | JUnit 5 and Spring Boot Test, Playwright (browser checks) |
+| **Teamwork** | Git and GitHub (fork + pull request workflow), `gcloud` CLI |
 
 ---
 
-## How it fits together
+## 5. How it fits together
 
 ```
- Browser (React app on Vercel)
-    │  /api/... requests are forwarded by vercel.json, so the session cookie stays first-party
-    ▼
- Spring Boot API on Google Cloud Run  ──────►  Google Gemini (AI assistant replies only)
-    │   reads secrets from Secret Manager
-    ▼
- MySQL on Google Cloud SQL (mindcare-db / mental_health_db)
+ Browser  ──►  React app on Vercel
+                  │  every /api/... request is forwarded to the backend
+                  ▼
+              Spring Boot API on Google Cloud Run  ──►  Google Gemini (AI assistant only)
+                  │  reads secrets from Google Secret Manager
+                  ▼
+              MySQL database on Google Cloud SQL
 ```
 
-- The frontend only talks to `/api/...` on its own domain. Vercel forwards those requests to Cloud Run (`frontend/vercel.json`), which also adds security headers (no framing, no MIME sniffing, strict referrer, locked-down permissions).
-- The backend connects to Cloud SQL through the Cloud SQL socket factory, so no database port is open to the internet.
-- Login sessions are stored in the database, so users stay signed in across restarts and across several Cloud Run servers.
+In plain words:
+1. You open the website (served by **Vercel**).
+2. When the page needs data (log in, save a journal entry…), it calls `/api/...`. Vercel passes that on to our **Spring Boot** server on **Cloud Run** (see `frontend/vercel.json`).
+3. The server checks who you are, applies the rules (for example "patients can only see their own journal"), and reads or writes the **MySQL** database on **Cloud SQL**.
+4. For the AI assistant only, the server also asks **Google Gemini** for a reply.
+
+Login sessions are stored in the database, so you stay signed in even when the server restarts.
 
 ---
 
-## Project structure
+## 6. Try it and run it
 
-```
-mental_health_app/
-├── src/main/java/com/mentalhealth/mentalhealth_backend/
-│   ├── MentalhealthBackendApplication.java   # Starts Spring Boot (and the nightly chat clean-up)
-│   ├── Home_Controller.java                  # GET /api/home
-│   ├── Resource_Controller.java              # GET /api/resources
-│   ├── controller/                           # Auth, appointments, therapists, crisis, journal, messages, chatbot
-│   ├── service/                              # Business rules: booking, accounts, crisis alerts, encryption, messages
-│   ├── chatbot/                              # AI assistant: ChatbotService, CrisisDetector, GeminiChatModel
-│   ├── model/                                # Entities mapped to database/schema.sql
-│   ├── repository/                           # Database queries (Spring Data JPA)
-│   ├── dto/                                  # Request and response bodies
-│   ├── security/                             # Roles, BCrypt, sessions, rate limits
-│   └── config/DemoDataSeeder.java            # Demo accounts for presentations
-├── src/test/                                 # Backend tests (H2 database)
-├── frontend/
-│   ├── src/api.js                            # Every call to the backend
-│   ├── src/App.jsx                           # Main component and shared state
-│   ├── src/components/                       # Landing, login, sign-up, patient home, mood check-in, journal,
-│   │                                         # booking, messages, therapist dashboard, crisis screen, chatbot
-│   ├── vercel.json                           # /api forwarding to Cloud Run + security headers
-│   └── Dockerfile                            # Frontend image (nginx)
-├── database/
-│   ├── schema.sql                            # All tables (source of truth for new databases)
-│   ├── migrations/                           # Numbered changes for existing databases + Cloud SQL script
-│   └── proposals/                            # Draft tables shared with the database designer
-├── Dockerfile                                # Backend image
-├── docker-compose.yml                        # MySQL + backend + frontend in one command
-└── .github/workflows/ci.yml                  # CI/CD pipeline
-```
+### Demo accounts
 
----
+Created automatically when `SEED_DEMO_DATA=true` (the default):
 
-## Running the app
+| Username | Role |
+|---|---|
+| `jordan` | Patient |
+| `dr.rivera`, `dr.okafor`, `dr.chen` | Verified therapists |
 
-### Option 1: Docker (easiest, no Java or Node needed)
+On your own computer the password is `Demo1234!`. On the live site the password is different and is shared privately with the team (it's in Secret Manager, never in GitHub).
+
+### Run it on your computer
+
+#### Option 1: Docker (easiest, no Java or Node needed)
 
 Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then from the project folder (this starts MySQL, the backend and the frontend):
 
@@ -137,7 +184,7 @@ docker compose up --build
 
 Stop it with `Ctrl + C`.
 
-### Option 2: Run locally (for development)
+#### Option 2: Run locally (for development)
 
 You need **JDK 21 or newer**, **Node.js 20.19 or newer**, and a **MySQL** database.
 
@@ -172,138 +219,113 @@ Open http://localhost:5173. Vite forwards `/api` requests to the backend, so bot
 
 ---
 
-## Accounts and login
+## 7. Project structure
 
-| Account | How they sign in | What they can do |
-|---|---|---|
-| **Patient** | Username + password | Mood check-in, encrypted journal, book and cancel sessions, messages, AI assistant, crisis screen |
-| **Therapist** | Username + password (Therapist toggle) | Schedule, crisis alerts from their own patients, messages. Must be verified (`USER.isVerified = TRUE`) before patients can book them |
-| **Anonymous** | "Continue anonymously", with an optional nickname | Same as a patient, but therapists only see the nickname. Gets a one-time username and recovery code |
+```
+mental_health_app/
+├── src/main/java/com/mentalhealth/mentalhealth_backend/   ← backend (Spring Boot)
+│   ├── controller/      the API endpoints (/api/...)
+│   ├── service/         the rules: booking, accounts, crisis alerts, encryption, messages
+│   ├── chatbot/         the AI assistant and its crisis detection
+│   ├── model/           Java classes that match the database tables
+│   ├── repository/      database queries
+│   ├── dto/             what the API sends and receives
+│   ├── security/        login, roles, rate limits
+│   └── config/          demo accounts
+├── src/test/            backend tests
+├── frontend/            ← frontend (React)
+│   ├── src/components/  one file per screen or widget (login, journal, booking, chat…)
+│   ├── src/api.js       every call the frontend makes to the backend
+│   └── vercel.json      forwards /api to the backend + security headers
+├── database/
+│   ├── schema.sql       all tables, for a brand-new database
+│   └── migrations/      numbered changes for the live database + the script that runs them
+├── docker-compose.yml   runs database + backend + frontend with one command
+└── .github/workflows/   automatic tests and builds on GitHub
+```
 
-**Demo accounts** are created on startup when `SEED_DEMO_DATA=true` (the default):
+---
 
-| Username | Role |
+## 8. Security and privacy
+
+Mental health data is sensitive, so privacy was a main goal from the proposal onward.
+
+| What we protect | How |
 |---|---|
-| `dr.rivera`, `dr.okafor`, `dr.chen` | Verified therapists |
-| `jordan` | Patient |
+| **Passwords** | Stored only as BCrypt hashes |
+| **Journals, messages, AI chats** | Encrypted (AES-256-GCM) before they reach the database |
+| **Who sees what** | Patients only see their own data; therapists only see their own patients; anonymous users show only a nickname |
+| **Logins** | Secure session cookie (HttpOnly, SameSite=Strict, HTTPS-only when live), 8-hour timeout |
+| **Guessing and spam** | 5 wrong passwords lock a username for 15 minutes; limits on new accounts, upcoming sessions (3) and AI messages (20 an hour) |
+| **Secrets** | Kept in Google Secret Manager and Vercel, never in GitHub. The live server refuses to start without its encryption key and demo password |
+| **The database** | The app never changes tables on its own (`ddl-auto=validate`); changes go through reviewed SQL files |
+| **The website** | Security headers block framing and content sniffing |
 
-Locally their password is `Demo1234!`. On Cloud Run the password comes from `DEMO_PASSWORD` in Secret Manager and is shared privately with the team, never in GitHub. Changing `DEMO_PASSWORD` later does not change accounts that already exist. On a fully public site, set `SEED_DEMO_DATA=false`.
+Rate limits are counted per server, so keep Cloud Run at a few servers: `gcloud run services update mindcare-api --region us-east4 --max-instances=2 --project project-9a708d40-8549-4e26-b1e`.
 
 ---
 
-## Security and privacy
+## 9. AI assistant
 
-| Protection | How |
+The round button in the bottom-right corner (patients and anonymous users) opens the **MindCare Assistant**. It is supportive, short, says it's an AI, and never diagnoses or gives medication advice.
+
+**How a message is handled**
+
+1. **Crisis check first.** Every message, and the last few together, is checked for crisis language (about 100 patterns, tested on 450+ real-world phrases). If found, the patient gets a fixed safety message (988, 741741, 911) and a 988 banner, and the message is **never** sent to the AI.
+2. **Otherwise** the last 10 messages go to Google Gemini, with email addresses and phone numbers removed.
+3. **Two backup checks.** If Gemini blocks a message for safety, or the AI marks its reply as a possible risk, it's treated as a crisis too. For 24 hours afterwards, the AI is told to keep checking on the person.
+
+**Privacy**
+- Chats are encrypted and deleted 30 days after the last message; patients can delete a chat any time.
+- The chat window tells patients that replies come from Google's Gemini, that nobody monitors the chat, and not to type names or personal details.
+- On Google's free tier, Google may use and read what's typed. Use made-up messages for demos, or a key from a Google project with billing turned on for real use.
+- Without an AI key the assistant still works, with a fixed reply (crisis checks still run).
+
+---
+
+## 10. Working on the code
+
+### The everyday flow
+
+1. Make a branch: `git checkout main && git pull && git checkout -b feature/my-change`
+2. Make your change and run it locally ([section 6](#6-try-it-and-run-it)).
+3. Push and open a pull request on GitHub.
+4. GitHub runs the tests and builds automatically. **Only merge when it shows ✅.**
+5. After merging, deploy the backend (below). Vercel updates the frontend automatically.
+
+Full details for forks and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### What GitHub checks (CI/CD)
+
+| When | What happens |
 |---|---|
-| Passwords | BCrypt hashes; never stored or logged in plain text |
-| Sessions | HttpOnly, SameSite=Strict cookie (Secure when deployed), stored in the database, 8-hour timeout |
-| Roles | Spring Security: patient-only, therapist-only and signed-in-only endpoints; users can only see and change their own data |
-| Encryption at rest | Journal entries, follow-up messages and chatbot messages are encrypted with AES-256-GCM (`JOURNAL_KEY`) |
-| Brute force and spam | 5 wrong passwords lock a username for 15 minutes; 10 new accounts per hour per network address (300 total); 3 upcoming sessions per patient; 20 AI messages per hour per patient |
-| Secrets | Kept in Google Secret Manager and Vercel environment variables. On Cloud Run the app refuses to start without `JOURNAL_KEY` or `DEMO_PASSWORD`, so public development defaults are never used live |
-| Database | `ddl-auto=validate`: the app never changes tables itself; changes go through reviewed SQL files. Cloud SQL is reached through the socket factory, not a public port |
-| Web headers | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, strict referrer policy and permissions policy (from `vercel.json`) |
-| Crisis safety | The "Need help now?" button is on every page and stays visible when scrolling; the AI assistant has its own crisis checks (below) |
+| A pull request is opened or updated | Backend tests run, the frontend is built, and both Docker images are built. The pull request shows ✅ or ❌ |
+| Code is merged into `main` | The same checks, then Docker images are published to GitHub Container Registry |
 
-Limits are counted per server, so keep Cloud Run at a few instances: `gcloud run services update mindcare-api --region us-east4 --max-instances=2 --project project-9a708d40-8549-4e26-b1e`.
+### Changing the database
 
----
+The tables are in [`database/schema.sql`](database/schema.sql). A change needs two things:
+1. Update `schema.sql` (used for brand-new databases).
+2. Add a numbered file in `database/migrations/` for the live database, and run it **before** deploying code that needs it:
+   ```
+   bash database/migrations/run-on-cloud-sql.sh database/migrations/003_next_version.sql
+   ```
+   You only need your `gcloud` login, no database password.
 
-## AI assistant
-
-The round button in the bottom-right corner (patients and anonymous users only) opens the MindCare Assistant.
-
-1. Every message, and the last few together, is checked for crisis language **first** (`CrisisDetector`, about 100 patterns tested on 450+ phrases). If found, the patient gets a fixed safety message (988 call/text/chat, 741741, 911) and the 988 banner; the message never goes to the AI and is flagged in `CHATBOT_MESSAGE.flaggedCrisis`.
-2. Otherwise the last 10 messages go to Google Gemini with MindCare's instructions (`ChatbotService.SYSTEM_PROMPT`: supportive, short, says it's an AI, no diagnosis, medication or method information). Flagged messages are never sent, and email addresses and phone numbers are replaced with placeholders.
-3. Two more safety nets: if Gemini blocks a message for safety, or starts its reply with `[SAFETY]` (it is told to when it sees warning signs), the message is treated as a crisis. For 24 hours after a crisis message the AI is told to keep checking on safety, and the 988 banner stays when the chat is reopened.
-4. Messages are encrypted with `JOURNAL_KEY`. Chats are deleted 30 days after their last message (nightly job at 3:30). Patients can delete a chat any time. The chat window says replies come from Google's Gemini, that nobody monitors the chat, and not to type names or personal details.
-5. Limits: 1,000 characters per message and 20 messages per hour. Crisis messages always get through the hourly limit.
-6. Privacy: on Google's free tier, prompts may be used by Google and read by reviewers. Use a key from a project with billing turned on for real patient data; for the class demo, use made-up messages.
-7. Without `GEMINI_API_KEY` the assistant still works, with a fixed non-AI reply (crisis checks still run).
-
-## API
-
-| Method | Endpoint | Who | Description |
-|---|---|---|---|
-| POST | `/api/auth/register` | Anyone | `{username, password, firstName, lastName, accountType: "patient" or "therapist", specializations}` |
-| POST | `/api/auth/login` | Anyone | `{username, password, accountType}` |
-| POST | `/api/auth/anonymous` | Anyone | `{nickname}`. Returns a one-time `recoveryCode` |
-| GET | `/api/auth/me` | Anyone | The signed-in user, or 401 |
-| POST | `/api/auth/logout` | Signed in | Ends the session |
-| GET | `/api/home`, `/api/resources` | Anyone | Welcome message, list of resources |
-| GET | `/api/therapists` | Anyone | Verified therapists |
-| GET | `/api/appointments` | Signed in | Patients: their sessions. Therapists: sessions booked with them |
-| POST | `/api/appointments` | Patients | `{therapistId, scheduledTime: "2026-11-20T15:00", duration: 30 or 50}`. Rejects past times, unverified therapists and double bookings |
-| POST | `/api/appointments/{id}/cancel` | That patient or therapist | Cancel a scheduled session |
-| GET | `/api/journal` | Patients | Their own check-ins and journal entries, newest first |
-| POST | `/api/journal` | Patients | `{moodScore: 1-5, content}`. Empty `content` = a quick mood check-in. Text is encrypted before it's saved |
-| DELETE | `/api/journal/{id}` | That patient | Delete one of their entries |
-| GET | `/api/messages` | Signed in | My follow-up conversations, with unread counts |
-| GET | `/api/messages/{otherUserId}` | Patient or therapist in that conversation | One conversation; marks the other person's messages read |
-| POST | `/api/messages/{otherUserId}` | Same | `{content}` (max 2,000 characters). The therapist writes first; needs an active booking; encrypted like the journal |
-| GET | `/api/chatbot/conversations` | Patients | My AI assistant chats, newest first |
-| GET | `/api/chatbot/conversations/{id}` | That patient | One chat with its messages |
-| POST | `/api/chatbot/messages` | Patients | `{conversationId (null = new chat), content}` (max 1,000 characters, 20 per hour). Returns the reply and `crisis` |
-| DELETE | `/api/chatbot/conversations/{id}` | That patient | Delete a chat |
-| POST | `/api/crisis/alert` | Patients | "Let my therapist know": sets `CLIENT_PROFILE.isCrisisActive` |
-| GET | `/api/therapist/alerts` | Therapists | Their patients who asked for help |
-| POST | `/api/therapist/alerts/{clientId}/resolve` | Therapists | Mark an alert as followed up |
-
----
-
----
-
-## Database
-
-Designed by Eric (database designer). The tables are defined in [`database/schema.sql`](database/schema.sql):
-
-| Group | Tables |
+| Migration | Adds |
 |---|---|
-| Accounts | `USER` (with `isActive`, `isVerified`), `CLIENT_PROFILE` (crisis flag), `THERAPIST_PROFILE` (specializations, `verifiedBy`, `verifiedAt`) |
-| Care | `APPOINTMENT`, `SESSION_NOTES`, `JOURNAL_ENTRY`, `FOLLOW_UP_MESSAGE` |
+| `002_follow_up_messages.sql` | Therapist ↔ patient messages |
+| `003_next_version.sql` | Tables for the AI assistant, voice calls and admin, plus account and therapist-verification columns. Safe to run again |
+
+| Table group | Tables |
+|---|---|
+| Accounts | `USER`, `CLIENT_PROFILE`, `THERAPIST_PROFILE` |
+| Care | `APPOINTMENT`, `JOURNAL_ENTRY`, `FOLLOW_UP_MESSAGE`, `SESSION_NOTES` |
 | AI assistant | `CHATBOT_CONVERSATION`, `CHATBOT_MESSAGE` |
-| Voice calls (next version) | `CALL_SESSION`, `CALL_PARTICIPANT`, `CALL_SIGNAL` |
-| Admin (next version) | `ADMIN_ACTION_LOG` |
-| Sessions | `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES` (created automatically) |
+| Voice calls (next) | `CALL_SESSION`, `CALL_PARTICIPANT`, `CALL_SIGNAL` |
+| Admin (next) | `ADMIN_ACTION_LOG` |
 
-Hibernate does not create or change tables (`ddl-auto=validate`); it only checks that the Java `@Entity` classes match them, and the app refuses to start if they don't. Tests and CI use an in-memory H2 database (`src/test/resources/application-test.properties`), so they don't need MySQL.
-
-### Settings
-
-| Variable | Default (local) |
-|---|---|
-| `DB_URL` | `jdbc:mysql://localhost:3306/mental_health_db?...` |
-| `DB_USERNAME` | `root` |
-| `DB_PASSWORD` | `root` |
-| `SEED_DEMO_DATA` | `true` (create demo accounts) |
-| `DEMO_PASSWORD` | `Demo1234!` locally. Required on Cloud Run |
-| `COOKIE_SECURE` | `false` (set `true` when deployed over HTTPS) |
-| `APP_TIME_ZONE` | `America/New_York` |
-| `JOURNAL_KEY` | *(none: a development key is used and a warning is logged; on Cloud Run the app won't start without it)*. Make one with `openssl rand -base64 32` and keep it in Secret Manager. Losing it makes old encrypted text unreadable |
-| `GEMINI_API_KEY` | *(none: the assistant gives a fixed, non-AI reply)*. Key from Google AI Studio, kept in Secret Manager as `gemini-api-key` |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite`. Change it when Google retires a model |
-
-**Never commit real passwords or keys.**
-
-### Database changes
-
-New tables go into `database/schema.sql` (used for fresh databases) **and** into a numbered script in `database/migrations/` for databases that already exist. Run the script once on the live database **before** deploying code that needs it.
-
-| Script | Adds |
-|---|---|
-| `002_follow_up_messages.sql` | `FOLLOW_UP_MESSAGE` table for therapist follow-up messages |
-| `003_next_version.sql` | Eric's tables for admin login, the AI assistant and voice calls, plus `USER.isActive` and therapist verification columns. Run once only |
-
-Run one on the live Cloud SQL database (needs only your `gcloud` login, no MySQL client or password):
-```
-bash database/migrations/run-on-cloud-sql.sh database/migrations/003_next_version.sql
-```
-
-Local Docker: run the script against the `mysql` container, or rebuild the tables with `docker compose down -v` then `docker compose up -d mysql` (this deletes local data).
-
----
-
-## Deployment
+### Deploying
 
 | Part | Where | How it's updated |
 |---|---|---|
@@ -334,58 +356,117 @@ gcloud run deploy mindcare-api --source . --region us-east4 --project project-9a
 
 ---
 
-## CI/CD
-
-The pipeline in `.github/workflows/ci.yml` runs automatically:
-
-| When | What happens |
-|---|---|
-| A pull request is opened or updated | Backend tests run (`./mvnw verify`, Java 21), the frontend is built (Node 22), and both Docker images are built. The PR shows ✅ or ❌ |
-| Code is merged into `main` | All of the above, then the Docker images are published to GitHub Container Registry (see **Packages** on the repo page) |
-
-Only merge a pull request when it shows ✅.
-
----
-
-## Testing
+## 11. Testing
 
 | What | How |
 |---|---|
-| Backend (65 tests) | `./mvnw verify`. Covers sign-up and login, login lockout, rate limits, booking rules, journal encryption, follow-up messages, and the AI assistant (crisis handling, privacy, limits, errors, clean-up) with a fake AI so no real calls are made |
-| Crisis detection | Tested on 450+ real-world phrases: 245 of 246 risk phrases caught, 2 of 206 everyday phrases flagged by mistake (e.g. "I cut myself shaving"; a false alarm only shows support numbers) |
-| Frontend | `npm run build` in CI. The chat window was checked in a real browser (Playwright) at desktop and phone sizes: sending, history, errors, crisis banner, keyboard use and screen-reader labels |
-| Database | `schema.sql` and migration 003 were run on a real MySQL-compatible database before merging |
+| **Backend** (65 tests) | Run `./mvnw verify`. Covers sign-up and login, lockout, rate limits, booking rules, journal encryption, messages, and the AI assistant (using a fake AI, so no real calls) |
+| **Crisis detection** | 450+ real-world phrases: 245 of 246 risk phrases caught; 2 of 206 everyday phrases flagged by mistake (a false alarm only shows support numbers) |
+| **Frontend** | Built on every pull request. The chat window was checked in a real browser (Playwright) on desktop and phone sizes, including keyboard and screen-reader use |
+| **Database** | `schema.sql` and the migrations were run on a real MySQL-compatible database before merging |
 
 ---
 
-## Project history
+## 12. Timeline
 
-| Stage | What was added |
+**Planned in the proposal (6 weeks)**
+
+| Weeks | Plan |
 |---|---|
-| Starting point | Spring Boot app with home, resources and in-memory appointments |
-| Docker + Git | Dockerfiles, Docker Compose, fork + pull request workflow (`CONTRIBUTING.md`) |
-| CI/CD | GitHub Actions: tests, frontend build, Docker images published to GitHub Container Registry |
-| Database | MySQL schema from the database designer, JPA entities with `ddl-auto=validate` |
-| Login system | Patient, therapist and anonymous accounts, BCrypt, database-backed sessions |
-| Patient features | Landing page, dashboard, mood check-in, encrypted journal, booking, crisis screen with therapist alerts |
-| Going live | Cloud SQL, Cloud Run, Vercel with `/api` forwarding, secrets in Secret Manager |
-| Security hardening | Login lockout, sign-up and booking limits, required secrets on Cloud Run, security headers |
-| Follow-up messages | Therapist ↔ patient messages (migration 002) |
-| Next-version database | Eric's tables for AI chat, voice calls and admin (migration 003) |
-| AI assistant | Gemini-powered chat with layered crisis detection, encryption and privacy notice |
+| 1–2 | Setup and core screens: login, dashboard, journal, admin portal (≈35 h) |
+| 3–4 | Login for client, therapist and admin; encrypted journal; progress dashboard (≈40 h) |
+| 5 | Video calls, appointment calendar (≈25 h) |
+| 6 | Testing and bug fixes (≈10 h) |
+
+**What we actually built, in order**
+
+1. Spring Boot starter: home, resources, simple appointments
+2. Docker, Git workflow and automatic GitHub checks
+3. MySQL database and the login system (patient, therapist, anonymous)
+4. Landing page, dashboard, mood check-in, encrypted journal, booking, crisis screen with therapist alerts
+5. Going live: Cloud SQL, Cloud Run, Vercel, secrets in Secret Manager
+6. Security hardening: lockouts, limits, required secrets, security headers
+7. Therapist ↔ patient messages
+8. Database tables for the next version (AI chat, voice calls, admin)
+9. AI assistant with crisis detection
 
 ---
 
-## Roadmap
+## 13. Roadmap
 
-- **Join voice call** for booked sessions (tables ready: `CALL_SESSION`, `CALL_PARTICIPANT`, `CALL_SIGNAL`)
-- **Admin login**: verify therapists, deactivate accounts, with every action recorded in `ADMIN_ACTION_LOG`
-- **Mood trend chart** on the patient dashboard
+- **Mood trend chart** on the patient dashboard (a "must have" from the proposal)
+- **Voice call** for booked sessions
+- **Admin login**: verify therapists, suspend accounts, log every action
+- Later: therapist session notes, screening questionnaires, community discussion threads
 
 ---
 
-## Team
+## 14. Team
 
-**The Ventilators**, CSCI-380. Team lead: Eric Arora. Database design: Eric. Full-stack development: Aaron.
+| Name | Role |
+|---|---|
+| **Eric Arora** (team lead) | Project coordination, database design and integration, repository management |
+| **Mathew Vizcaino** | Backend developer |
+| **Petro Zamagias** | Database tables and connecting SQL to the program |
+| **Anthony Tadros** | Backend developer |
+| **Aaron Du** | Full-stack developer: frontend, backend and database |
 
-If you are in crisis, call or text **988** (Suicide & Crisis Lifeline, US) or call **911**.
+---
+
+## 15. Reference
+
+### API
+
+| Method | Endpoint | Who | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | Anyone | `{username, password, firstName, lastName, accountType: "patient" or "therapist", specializations}` |
+| POST | `/api/auth/login` | Anyone | `{username, password, accountType}` |
+| POST | `/api/auth/anonymous` | Anyone | `{nickname}`. Returns a one-time `recoveryCode` |
+| GET | `/api/auth/me` | Anyone | The signed-in user, or 401 |
+| POST | `/api/auth/logout` | Signed in | Ends the session |
+| GET | `/api/home`, `/api/resources` | Anyone | Welcome message, list of resources |
+| GET | `/api/therapists` | Anyone | Verified therapists |
+| GET | `/api/appointments` | Signed in | Patients: their sessions. Therapists: sessions booked with them |
+| POST | `/api/appointments` | Patients | `{therapistId, scheduledTime: "2026-11-20T15:00", duration: 30 or 50}`. Rejects past times, unverified therapists and double bookings |
+| POST | `/api/appointments/{id}/cancel` | That patient or therapist | Cancel a scheduled session |
+| GET | `/api/journal` | Patients | Their own check-ins and journal entries, newest first |
+| POST | `/api/journal` | Patients | `{moodScore: 1-5, content}`. Empty `content` = a quick mood check-in. Text is encrypted before it's saved |
+| DELETE | `/api/journal/{id}` | That patient | Delete one of their entries |
+| GET | `/api/messages` | Signed in | My follow-up conversations, with unread counts |
+| GET | `/api/messages/{otherUserId}` | Patient or therapist in that conversation | One conversation; marks the other person's messages read |
+| POST | `/api/messages/{otherUserId}` | Same | `{content}` (max 2,000 characters). The therapist writes first; needs an active booking; encrypted like the journal |
+| GET | `/api/chatbot/conversations` | Patients | My AI assistant chats, newest first |
+| GET | `/api/chatbot/conversations/{id}` | That patient | One chat with its messages |
+| POST | `/api/chatbot/messages` | Patients | `{conversationId (null = new chat), content}` (max 1,000 characters, 20 per hour). Returns the reply and `crisis` |
+| DELETE | `/api/chatbot/conversations/{id}` | That patient | Delete a chat |
+| POST | `/api/crisis/alert` | Patients | "Let my therapist know": sets `CLIENT_PROFILE.isCrisisActive` |
+| GET | `/api/therapist/alerts` | Therapists | Their patients who asked for help |
+| POST | `/api/therapist/alerts/{clientId}/resolve` | Therapists | Mark an alert as followed up |
+
+### Settings (environment variables)
+
+| Variable | Default (local) |
+|---|---|
+| `DB_URL` | `jdbc:mysql://localhost:3306/mental_health_db?...` |
+| `DB_USERNAME` | `root` |
+| `DB_PASSWORD` | `root` |
+| `SEED_DEMO_DATA` | `true` (create demo accounts) |
+| `DEMO_PASSWORD` | `Demo1234!` locally. Required on Cloud Run |
+| `COOKIE_SECURE` | `false` (set `true` when deployed over HTTPS) |
+| `APP_TIME_ZONE` | `America/New_York` |
+| `JOURNAL_KEY` | *(none: a development key is used and a warning is logged; on Cloud Run the app won't start without it)*. Make one with `openssl rand -base64 32` and keep it in Secret Manager. Losing it makes old encrypted text unreadable |
+| `GEMINI_API_KEY` | *(none: the assistant gives a fixed, non-AI reply)*. Key from Google AI Studio, kept in Secret Manager as `gemini-api-key` |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite`. Change it when Google retires a model |
+
+**Never commit real passwords or keys.**
+
+---
+
+## References
+
+1. Talkspace, "Affordable Online Therapy with Licensed Therapists." https://www.talkspace.com/online-therapy/ (accessed 23 Oct. 2026)
+2. Daylio, "Journal, Diary and Mood Tracker." https://daylio.net/ (accessed 23 Oct. 2026)
+3. BetterHelp, "Get Started & Sign-up Today." https://www.betterhelp.com/get-started/ (accessed 23 Oct. 2026)
+4. ScienceInsights, "When Did Mental Health Become a Thing? Its Origins," 13 Mar. 2026. https://scienceinsights.org/when-did-mental-health-become-a-thing-its-origins/ (accessed 23 Oct. 2026)
+
+> **In crisis?** Call or text **988** (Suicide & Crisis Lifeline, US) or call **911**.
