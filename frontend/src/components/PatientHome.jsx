@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelAppointment, getAppointments, getJournal } from "../api.js";
 import { formatWhen, greeting, parseLocal } from "../format.js";
-import AppointmentList from "./AppointmentList.jsx";
+import AppointmentList, { canJoinCall, useNow } from "./AppointmentList.jsx";
+import CallPanel from "./CallPanel.jsx";
 import BookingForm from "./BookingForm.jsx";
 import Journal from "./Journal.jsx";
 import MoodCheckIn from "./MoodCheckIn.jsx";
@@ -13,7 +14,9 @@ export default function PatientHome({ user, onCrisis }) {
   const [entries, setEntries] = useState([]);
   const [journalMood, setJournalMood] = useState(null);
   const [error, setError] = useState("");
+  const [call, setCall] = useState(null); // the appointment whose call is open
   const journalTextRef = useRef(null);
+  const clock = useNow();
 
   const load = useCallback(() => {
     getAppointments()
@@ -52,6 +55,7 @@ export default function PatientHome({ user, onCrisis }) {
 
   const now = new Date();
   const next = appointments.find((a) => a.status === "Scheduled" && parseLocal(a.scheduledTime) > now);
+  const startingNow = appointments.find((a) => canJoinCall(a, clock));
 
   return (
     <main className="container page stack-lg">
@@ -66,6 +70,21 @@ export default function PatientHome({ user, onCrisis }) {
         </p>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
+
+      {startingNow && call?.id !== startingNow.id && (
+        <div className="call-ready" role="status">
+          <span>
+            Your session with <strong>{startingNow.therapistName}</strong> is ready
+            ({formatWhen(startingNow.scheduledTime)}).
+          </span>
+          <button type="button" className="button primary small" onClick={() => setCall(startingNow)}>
+            Join call
+          </button>
+        </div>
+      )}
+      {call && (
+        <CallPanel key={call.id} appointment={call} otherName={call.therapistName} onClose={() => setCall(null)} />
+      )}
 
       <PatientMessages onCrisis={onCrisis} />
 
@@ -95,6 +114,8 @@ export default function PatientHome({ user, onCrisis }) {
           appointments={appointments}
           viewer="patient"
           onCancel={handleCancel}
+          onJoinCall={setCall}
+          activeCallId={call?.id}
           emptyText="You haven't booked any sessions yet."
         />
         <ResourceList />

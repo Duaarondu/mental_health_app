@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { cancelAppointment, getAppointments, getCrisisAlerts, getMessageThreads, resolveCrisisAlert } from "../api.js";
 import { formatWhen, greeting } from "../format.js";
-import AppointmentList from "./AppointmentList.jsx";
+import AppointmentList, { canJoinCall, useNow } from "./AppointmentList.jsx";
+import CallPanel from "./CallPanel.jsx";
 import MessageThread from "./MessageThread.jsx";
 
 // Starting text for a follow-up after a crisis alert; the therapist can edit it before sending.
@@ -15,6 +16,8 @@ export default function TherapistDashboard({ user }) {
   const [threads, setThreads] = useState([]);
   const [open, setOpen] = useState(null); // { id, name, draft }
   const [error, setError] = useState("");
+  const [call, setCall] = useState(null); // the appointment whose call is open
+  const clock = useNow();
 
   const load = useCallback(() => {
     // Messages load separately so a problem there never hides crisis alerts or the schedule
@@ -76,6 +79,20 @@ export default function TherapistDashboard({ user }) {
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
 
+      {appointments.filter((a) => canJoinCall(a, clock) && call?.id !== a.id).map((a) => (
+        <div key={a.id} className="call-ready" role="status">
+          <span>
+            Your session with <strong>{a.clientName}</strong> is ready ({formatWhen(a.scheduledTime)}).
+          </span>
+          <button type="button" className="button primary small" onClick={() => setCall(a)}>
+            Join call
+          </button>
+        </div>
+      ))}
+      {call && (
+        <CallPanel key={call.id} appointment={call} otherName={call.clientName} onClose={() => setCall(null)} />
+      )}
+
       <section className="card stack" aria-live="polite">
         <h2>Crisis alerts</h2>
         {alerts.length === 0 ? (
@@ -136,6 +153,8 @@ export default function TherapistDashboard({ user }) {
         appointments={appointments}
         viewer="therapist"
         onCancel={handleCancel}
+        onJoinCall={setCall}
+        activeCallId={call?.id}
         emptyText="No sessions booked with you yet."
       />
     </main>

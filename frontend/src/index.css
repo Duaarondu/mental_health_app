@@ -427,3 +427,49 @@ textarea.message-text { min-height: 90px; padding: 10px 14px; resize: vertical; 
 @media (prefers-reduced-motion: reduce) {
   .bubble.typing span { animation: none; opacity: 0.7; }
 }
+
+/* ---------- Voice calls ---------- */
+.call-ready { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 14px; background: var(--sage-soft); color: var(--text-2); }
+.call-panel { position: fixed; left: 24px; bottom: 24px; z-index: 45; width: 340px; max-width: calc(100vw - 48px); display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px; background: #fff; border: 1px solid var(--line); box-shadow: 0 12px 36px rgba(20, 40, 30, 0.18); }
+.call-head { display: flex; align-items: center; gap: 12px; }
+.call-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.call-status { font-size: 14px; color: var(--muted); }
+.call-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #c9a227; }
+.call-dot.connected { background: #2e7d4f; }
+.call-dot.error, .call-dot.left { background: var(--muted); }
+.call-actions { display: flex; gap: 10px; }
+.call-actions .button { flex: 1; }
+.call-note { margin: 0; font-size: 13px; color: var(--muted); }
+.call-error { margin: 0; font-size: 14px; }
+@media (max-width: 600px) {
+  .call-panel { left: 12px; right: 84px; bottom: 12px; width: auto; max-width: none; padding: 14px; }
+}
+
+/* ---------- Admin ---------- */
+.row-between { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.small-text { font-size: 14px; }
+.admin-banner { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.report-heading { margin: 8px 0 0; font-size: 16px; color: var(--text-2); }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.stat { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 14px; background: #f5f7f4; }
+.stat-highlight { background: #fdf3e2; }
+.stat-value { font-size: 30px; font-weight: 800; color: var(--text); line-height: 1.1; }
+.stat-label { font-weight: 700; color: var(--text-2); }
+.stat-note { font-size: 13px; color: var(--muted); }
+.table-wrap { position: relative; overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.data-table th { text-align: left; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.data-table td { padding: 12px 10px; border-bottom: 1px solid #eef1ec; vertical-align: top; }
+.data-table td.actions { text-align: right; white-space: nowrap; }
+.data-table .num { font-variant-numeric: tabular-nums; font-weight: 700; }
+.data-table .nowrap { white-space: nowrap; }
+.week-table { max-width: 560px; }
+.bar-cell { width: 60%; }
+.bar { display: block; height: 12px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--sage); }
+.pill-waiting { background: #fdf3e2; color: #7a5a12; }
+
+@media print {
+  .site-header, .site-footer, .no-print, .chatbot-launcher, .chatbot-panel, .call-panel { display: none !important; }
+  body { background: #fff; }
+  .card { padding: 0; }
+}

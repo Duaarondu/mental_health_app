@@ -44,7 +44,16 @@ export default function LoginPage({ onLoggedIn, onAnonymousStarted, onShowRegist
       <h2>Welcome back</h2>
       {notice && <p className="info-banner" role="status">{notice}</p>}
       <form onSubmit={handleLogin} className="stack">
-        <AccountTypeToggle value={accountType} onChange={setAccountType} />
+        {accountType === "admin" ? (
+          <p className="info-banner admin-banner">
+            Admin sign-in.{" "}
+            <button type="button" className="link-button" onClick={() => setAccountType("patient")}>
+              Back to patient or therapist
+            </button>
+          </p>
+        ) : (
+          <AccountTypeToggle value={accountType} onChange={setAccountType} />
+        )}
         <div className="field">
           <label htmlFor="login-user">Username</label>
           <input id="login-user" autoComplete="username" value={username}
@@ -64,6 +73,14 @@ export default function LoginPage({ onLoggedIn, onAnonymousStarted, onShowRegist
         New here?{" "}
         <button type="button" className="link-button" onClick={onShowRegister}>Create an account</button>
       </p>
+      {accountType !== "admin" && (
+        <p className="center muted small-text">
+          MindCare staff?{" "}
+          <button type="button" className="link-button" onClick={() => { setAccountType("admin"); setError(""); }}>
+            Sign in as admin
+          </button>
+        </p>
+      )}
 
       <div className="divider"><span>or</span></div>
 

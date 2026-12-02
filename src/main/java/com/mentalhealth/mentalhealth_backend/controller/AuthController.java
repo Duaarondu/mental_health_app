@@ -37,7 +37,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * POST /api/auth/login      {username, password, accountType: "patient" | "therapist"}
+ * POST /api/auth/login      {username, password, accountType: "patient" | "therapist" | "admin"}
  * POST /api/auth/register   {username, password, firstName, lastName, accountType, specializations}
  * POST /api/auth/anonymous  {nickname}  -> also returns a one-time recovery code
  * GET  /api/auth/me         the logged-in user, or 401
@@ -96,6 +96,14 @@ public class AuthController {
         rateLimiter.reset(throttleKey);
         User user = currentUser(auth);
 
+        // Admins sign in with "Sign in as admin"; that option only works for admin accounts
+        boolean adminLogin = "admin".equalsIgnoreCase(req.accountType());
+        if (adminLogin && !user.isAdmin()) {
+            throw ApiException.forbidden("This isn't an admin account.");
+        }
+        if (!adminLogin && user.isAdmin()) {
+            throw ApiException.forbidden("This is an admin account. Use \"Sign in as admin\" below the form.");
+        }
         // The Patient / Therapist toggle on the login page must match the account
         if ("therapist".equalsIgnoreCase(req.accountType()) && !user.isTherapist()) {
             throw ApiException.forbidden("This is a patient account. Switch to Patient to sign in.");

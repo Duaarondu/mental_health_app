@@ -43,6 +43,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**", "/api/home", "/api/resources", "/api/therapists").permitAll()
                 // Therapist-only pages
                 .requestMatchers("/api/therapist/**").hasRole("THERAPIST")
+                // Admin-only pages
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // Only patients (clients and anonymous guests) can book, raise a crisis alert
                 // or keep a journal
                 .requestMatchers(HttpMethod.POST, "/api/appointments").hasRole("CLIENT")

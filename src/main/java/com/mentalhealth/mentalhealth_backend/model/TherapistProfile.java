@@ -1,5 +1,7 @@
 package com.mentalhealth.mentalhealth_backend.model;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -23,6 +25,13 @@ public class TherapistProfile {
     @Column(name = "availabilitySchedule", columnDefinition = "TEXT")
     private String availabilitySchedule;
 
+    /** The admin who verified this therapist (USER.userId), or null. */
+    @Column(name = "verifiedBy")
+    private Integer verifiedBy;
+
+    @Column(name = "verifiedAt")
+    private LocalDateTime verifiedAt;
+
     public TherapistProfile() {
     }
 
@@ -39,4 +48,8 @@ public class TherapistProfile {
     public void setCredentialData(String credentialData) { this.credentialData = credentialData; }
     public String getAvailabilitySchedule() { return availabilitySchedule; }
     public void setAvailabilitySchedule(String availabilitySchedule) { this.availabilitySchedule = availabilitySchedule; }
+    public Integer getVerifiedBy() { return verifiedBy; }
+    public void setVerifiedBy(Integer verifiedBy) { this.verifiedBy = verifiedBy; }
+    public LocalDateTime getVerifiedAt() { return verifiedAt; }
+    public void setVerifiedAt(LocalDateTime verifiedAt) { this.verifiedAt = verifiedAt; }
 }
