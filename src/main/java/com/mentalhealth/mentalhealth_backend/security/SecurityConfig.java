@@ -48,6 +48,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/appointments").hasRole("CLIENT")
                 .requestMatchers("/api/crisis/**").hasRole("CLIENT")
                 .requestMatchers("/api/journal", "/api/journal/**").hasRole("CLIENT")
+                .requestMatchers("/api/chatbot/**").hasRole("CLIENT")
                 // Everything else under /api needs a login
                 .requestMatchers("/api/**").authenticated()
                 // Static files (if any) are public

@@ -136,6 +136,10 @@ On Cloud Run, the app refuses to start if `DEMO_PASSWORD` (while demo data is on
 | GET | `/api/messages` | Signed in | My follow-up conversations, with unread counts |
 | GET | `/api/messages/{otherUserId}` | Patient or therapist in that conversation | One conversation; marks the other person's messages read |
 | POST | `/api/messages/{otherUserId}` | Same | `{content}` (max 2,000 characters). The therapist writes first; needs an active booking; encrypted like the journal |
+| GET | `/api/chatbot/conversations` | Patients | My AI assistant chats, newest first |
+| GET | `/api/chatbot/conversations/{id}` | That patient | One chat with its messages |
+| POST | `/api/chatbot/messages` | Patients | `{conversationId (null = new chat), content}` (max 1,000 characters, 20 per hour). Returns the reply and `crisis` |
+| DELETE | `/api/chatbot/conversations/{id}` | That patient | Delete a chat |
 | POST | `/api/crisis/alert` | Patients | "Let my therapist know": sets `CLIENT_PROFILE.isCrisisActive` |
 | GET | `/api/therapist/alerts` | Therapists | Their patients who asked for help |
 | POST | `/api/therapist/alerts/{clientId}/resolve` | Therapists | Mark an alert as followed up |
@@ -156,6 +160,8 @@ The backend connects to MySQL using these settings (in `src/main/resources/appli
 | `COOKIE_SECURE` | `false` (set `true` when deployed over HTTPS) |
 | `APP_TIME_ZONE` | `America/New_York` |
 | `JOURNAL_KEY` | *(none: a development key is used and a warning is logged; on Cloud Run the app won't start without it)*. Make one with `openssl rand -base64 32` and keep it in Secret Manager. Losing it makes old journal entries unreadable |
+| `GEMINI_API_KEY` | *(none: the assistant gives a fixed, non-AI reply)*. Key from Google AI Studio, kept in Secret Manager as `gemini-api-key` |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite`. Change it when Google retires a model |
 
 For the hosted database, set these as environment variables on the hosting platform. **Never commit real passwords.**
 
@@ -185,5 +191,28 @@ New tables are added to `database/schema.sql` (used for fresh databases) **and**
 | Script | Adds |
 |---|---|
 | `002_follow_up_messages.sql` | `FOLLOW_UP_MESSAGE` table for therapist follow-up messages |
+| `003_next_version.sql` | Eric's tables for admin login, the AI assistant and voice calls |
 
 Local Docker: either run the script against the `mysql` container, or reset the database with `docker compose down -v` (this deletes local data).
+
+## AI assistant
+
+The round button in the bottom-right corner (patients only) opens the MindCare Assistant.
+
+1. Every message, and the last few together, is checked for crisis language **first** (`CrisisDetector`, about 100 patterns tested on 450+ phrases). If found, the patient gets a fixed safety message (988 call/text/chat, 741741, 911) and the 988 banner; the message never goes to the AI and is flagged in `CHATBOT_MESSAGE.flaggedCrisis`.
+2. Otherwise the last 10 messages go to Google Gemini with MindCare's instructions (`ChatbotService.SYSTEM_PROMPT`: supportive, short, says it's an AI, no diagnosis, medication or method information). Flagged messages are never sent, and email addresses and phone numbers are replaced with placeholders.
+3. Two more safety nets: if Gemini blocks a message for safety, or starts its reply with `[SAFETY]` (it is told to when it sees warning signs), the message is treated as a crisis. For 24 hours after a crisis message the AI is told to keep checking on safety.
+4. Messages are encrypted with `JOURNAL_KEY`. Chats are deleted 30 days after their last message (nightly job). The chat window tells patients that replies come from Google's Gemini, that nobody monitors the chat, and not to type names or personal details.
+5. Privacy: on Google's free tier, prompts may be used by Google and read by reviewers. Use a key from a project with billing turned on for real patient data; for the class demo, use made-up messages.
+
+Turning the AI on (once):
+```
+# 1. Create a key at https://aistudio.google.com/apikey, then:
+read -rs GEMINI_KEY    # paste the key and press Enter (nothing is shown)
+printf '%s' "$GEMINI_KEY" | gcloud secrets create gemini-api-key --data-file=- --project project-9a708d40-8549-4e26-b1e; unset GEMINI_KEY
+SA=$(gcloud run services describe mindcare-api --region us-east4 --project project-9a708d40-8549-4e26-b1e --format='value(spec.template.spec.serviceAccountName)')
+SA=${SA:-$(gcloud projects describe project-9a708d40-8549-4e26-b1e --format='value(projectNumber)')-compute@developer.gserviceaccount.com}
+gcloud secrets add-iam-policy-binding gemini-api-key --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor --project project-9a708d40-8549-4e26-b1e
+# 2. Deploy with the key:
+gcloud run deploy mindcare-api --source . --region us-east4 --project project-9a708d40-8549-4e26-b1e --update-secrets GEMINI_API_KEY=gemini-api-key:latest
+```
