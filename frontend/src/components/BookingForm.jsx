@@ -2,6 +2,30 @@ import { useEffect, useState } from "react";
 import { bookAppointment, getTherapists } from "../api.js";
 import { todayString } from "../format.js";
 
+// Sessions start on the quarter hour: "00:00", "00:15", ... "23:45"
+const SLOTS = Array.from({ length: 96 }, (_, i) => {
+  const h = String(Math.floor(i / 4)).padStart(2, "0");
+  const m = String((i % 4) * 15).padStart(2, "0");
+  return `${h}:${m}`;
+});
+
+// "15:15" -> "3:15 PM"
+function slotLabel(slot) {
+  const [h, m] = slot.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+// Times you can still pick on this date (today: only times that haven't started yet)
+function slotsFor(date) {
+  if (date !== todayString()) return SLOTS;
+  const now = new Date();
+  const minutesNow = now.getHours() * 60 + now.getMinutes();
+  return SLOTS.filter((s) => {
+    const [h, m] = s.split(":").map(Number);
+    return h * 60 + m > minutesNow;
+  });
+}
+
 export default function BookingForm({ onBooked }) {
   const [therapists, setTherapists] = useState([]);
   const [form, setForm] = useState({ therapistId: "", date: "", time: "", duration: "50" });
@@ -13,6 +37,7 @@ export default function BookingForm({ onBooked }) {
   }, []);
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  const times = slotsFor(form.date);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -55,7 +80,12 @@ export default function BookingForm({ onBooked }) {
             </div>
             <div className="field grow">
               <label htmlFor="book-time">Time</label>
-              <input id="book-time" type="time" step="900" value={form.time} onChange={set("time")} required />
+              <select id="book-time" value={times.includes(form.time) ? form.time : ""} onChange={set("time")} required>
+                <option value="">{form.date && times.length === 0 ? "No times left today" : "Choose a time"}</option>
+                {times.map((t) => (
+                  <option key={t} value={t}>{slotLabel(t)}</option>
+                ))}
+              </select>
             </div>
             <div className="field grow">
               <label htmlFor="book-dur">Length</label>
