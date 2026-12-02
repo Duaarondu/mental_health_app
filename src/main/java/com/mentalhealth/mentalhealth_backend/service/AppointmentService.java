@@ -52,6 +52,7 @@ public class AppointmentService {
         User therapist = userRepository.findById(therapistId)
                 .filter(User::isTherapist)
                 .filter(t -> Boolean.TRUE.equals(t.getIsVerified()))
+                .filter(User::isActiveAccount)
                 .orElseThrow(() -> ApiException.badRequest("That therapist isn't available for booking."));
         if (start == null) {
             throw ApiException.badRequest("Please choose a date and time.");

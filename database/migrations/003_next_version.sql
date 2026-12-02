@@ -1,18 +1,33 @@
 -- Migration 003: next version (admin login, AI chatbot, voice calls). Tables designed by Eric.
--- Run ONCE on the existing live database, BEFORE deploying code that uses these tables:
+-- Run on the existing live database BEFORE deploying code that uses these tables:
 --   bash database/migrations/run-on-cloud-sql.sh database/migrations/003_next_version.sql
 -- New databases get all of this from schema.sql instead.
 -- Only adds things: no table or data is dropped.
+-- Safe to run again: each step is skipped if it was already done.
 USE mental_health_db;
 
 -- Admin: suspend accounts, record who verified a therapist
-ALTER TABLE USER
-    ADD COLUMN isActive BOOLEAN DEFAULT TRUE;
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.COLUMNS
+               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'USER' AND COLUMN_NAME = 'isActive') = 0,
+    'ALTER TABLE `USER` ADD COLUMN isActive BOOLEAN DEFAULT TRUE', 'DO 0');
+PREPARE step FROM @sql; EXECUTE step; DEALLOCATE PREPARE step;
 
-ALTER TABLE THERAPIST_PROFILE
-    ADD COLUMN verifiedBy INT NULL,
-    ADD COLUMN verifiedAt TIMESTAMP NULL,
-    ADD CONSTRAINT fk_therapist_verified_by FOREIGN KEY (verifiedBy) REFERENCES USER(userId) ON DELETE SET NULL;
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.COLUMNS
+               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'THERAPIST_PROFILE' AND COLUMN_NAME = 'verifiedBy') = 0,
+    'ALTER TABLE `THERAPIST_PROFILE` ADD COLUMN verifiedBy INT NULL', 'DO 0');
+PREPARE step FROM @sql; EXECUTE step; DEALLOCATE PREPARE step;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.COLUMNS
+               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'THERAPIST_PROFILE' AND COLUMN_NAME = 'verifiedAt') = 0,
+    'ALTER TABLE `THERAPIST_PROFILE` ADD COLUMN verifiedAt TIMESTAMP NULL', 'DO 0');
+PREPARE step FROM @sql; EXECUTE step; DEALLOCATE PREPARE step;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'THERAPIST_PROFILE'
+                 AND CONSTRAINT_NAME = 'fk_therapist_verified_by') = 0,
+    'ALTER TABLE `THERAPIST_PROFILE` ADD CONSTRAINT fk_therapist_verified_by FOREIGN KEY (verifiedBy) REFERENCES `USER`(userId) ON DELETE SET NULL',
+    'DO 0');
+PREPARE step FROM @sql; EXECUTE step; DEALLOCATE PREPARE step;
 
 CREATE TABLE IF NOT EXISTS ADMIN_ACTION_LOG (
     logId INT AUTO_INCREMENT PRIMARY KEY,

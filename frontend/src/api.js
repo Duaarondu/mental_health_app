@@ -62,7 +62,7 @@ export async function getMe() {
   }
 }
 
-// accountType: "patient" | "therapist"
+// accountType: "patient" | "therapist" | "admin"
 export const login = (username, password, accountType) =>
   request("/auth/login", { method: "POST", body: { username, password, accountType } });
 
@@ -136,3 +136,51 @@ export const sendChatMessage = (conversationId, content) =>
   request("/chatbot/messages", { method: "POST", body: { conversationId, content } });
 
 export const deleteChat = (id) => request(`/chatbot/conversations/${id}`, { method: "DELETE" });
+
+// ---------- Admin ----------
+
+// { generatedAt, patients, anonymousUsers, therapists, therapistsWaiting, admins, suspendedAccounts,
+//   upcomingSessions, completedSessions, cancelledSessions, sessionsNext7Days, openCrisisAlerts,
+//   moodCheckInsLast7Days, followUpMessagesLast7Days, aiChatsLast7Days, aiMessagesLast7Days,
+//   aiCrisisFlagsLast7Days, callsLast7Days, newAccountsByWeek: [{ weekStart, count }] }
+export const getAdminSummary = () => request("/admin/summary");
+
+// [{ id, name, username, specializations, verified, active, joinedAt, verifiedAt, verifiedBy }]
+export const getAdminTherapists = () => request("/admin/therapists");
+export const verifyTherapist = (id) => request(`/admin/therapists/${id}/verify`, { method: "POST" });
+export const revokeTherapist = (id, reason) =>
+  request(`/admin/therapists/${id}/revoke`, { method: "POST", body: { reason } });
+
+// [{ id, username, name, role, active, verified, joinedAt }]
+export const searchUsers = (q) => request(`/admin/users?q=${encodeURIComponent(q || "")}`);
+export const suspendUser = (id, reason) =>
+  request(`/admin/users/${id}/suspend`, { method: "POST", body: { reason } });
+export const restoreUser = (id) => request(`/admin/users/${id}/restore`, { method: "POST" });
+
+// [{ id, admin, action, targetTable, targetId, details, at }], newest first
+export const getAdminActivity = () => request("/admin/activity");
+
+// ---------- Voice calls ----------
+
+// -> { callId, role: "patient" | "therapist", otherName, otherInCall, otherConnectionId, myConnectionId,
+//      iceServers, startsAt, endsAt }
+export const joinCall = (appointmentId) =>
+  request(`/calls/appointments/${appointmentId}/join`, { method: "POST" });
+
+// -> { status, meInCall, otherInCall, otherConnectionId, signals: [{ id, type, payload }] }
+export const getCallState = (callId, after) => request(`/calls/${callId}?after=${after || 0}`);
+
+// type: "Offer" | "Answer" | "IceCandidate" | "Hangup"; payload: an object, sent as JSON text
+export const sendCallSignal = (callId, type, payload) =>
+  request(`/calls/${callId}/signals`, { method: "POST", body: { type, payload: JSON.stringify(payload) } });
+
+export const leaveCall = (callId) => request(`/calls/${callId}/leave`, { method: "POST" });
+
+// For when the page is closing: the browser still sends this after the tab is gone
+export function leaveCallOnClose(callId) {
+  try {
+    navigator.sendBeacon?.(`${API}/calls/${callId}/leave`);
+  } catch {
+    // nothing else we can do while the page closes
+  }
+}

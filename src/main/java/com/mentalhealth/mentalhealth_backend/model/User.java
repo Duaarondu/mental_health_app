@@ -40,6 +40,10 @@ public class User {
     @Column(name = "isVerified")
     private Boolean isVerified = false;
 
+    /** False = suspended by an admin: can't sign in. */
+    @Column(name = "isActive")
+    private Boolean isActive = true;
+
     @Column(name = "createdAt")
     private LocalDateTime createdAt;
 
@@ -52,6 +56,15 @@ public class User {
 
     public boolean isTherapist() {
         return Role.THERAPIST.equals(role);
+    }
+
+    public boolean isAdmin() {
+        return Role.ADMIN.equals(role);
+    }
+
+    /** Suspended accounts (isActive = FALSE) can't sign in. Missing values count as active. */
+    public boolean isActiveAccount() {
+        return !Boolean.FALSE.equals(isActive);
     }
 
     public boolean isAnonymous() {
@@ -71,6 +84,9 @@ public class User {
         if (isTherapist()) {
             return "Dr. " + lastName;
         }
+        if (isAdmin()) {
+            return firstName + " " + lastName + " (admin)";
+        }
         return firstName + " " + lastName;
     }
 
@@ -88,6 +104,8 @@ public class User {
     public void setLastName(String lastName) { this.lastName = lastName; }
     public Boolean getIsVerified() { return isVerified; }
     public void setIsVerified(Boolean isVerified) { this.isVerified = isVerified; }
+    public Boolean getIsActive() { return isActive; }
+    public void setIsActive(Boolean isActive) { this.isActive = isActive; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

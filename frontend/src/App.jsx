@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getMe, logout } from "./api.js";
+import AdminDashboard from "./components/AdminDashboard.jsx";
 import AuthLayout from "./components/AuthLayout.jsx";
 import ChatbotWidget from "./components/ChatbotWidget.jsx";
 import CrisisModal from "./components/CrisisModal.jsx";
@@ -174,7 +175,13 @@ export default function App() {
   return (
     <>
       <Header user={user} page={page} onNavigate={setPage} onCrisis={openCrisis} onLogout={handleLogout} />
-      {user.role === "Therapist" ? <TherapistDashboard user={user} /> : <PatientHome user={user} onCrisis={openCrisis} />}
+      {user.role === "Admin" ? (
+        <AdminDashboard user={user} />
+      ) : user.role === "Therapist" ? (
+        <TherapistDashboard user={user} />
+      ) : (
+        <PatientHome user={user} onCrisis={openCrisis} />
+      )}
       <Footer />
       {chatbot}
       {crisis}

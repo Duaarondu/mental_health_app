@@ -70,7 +70,14 @@ public class DemoDataSeeder implements CommandLineRunner {
         therapist("dr.okafor", "Ngozi", "Okafor", "Depression, grief");
         therapist("dr.chen", "Wei", "Chen", "Students, life changes");
         client("jordan", "Jordan", "Kim");
-        log.info("Demo accounts ready (dr.rivera, dr.okafor, dr.chen, jordan).");
+        // A demo admin only on your own computer. On the live site (Cloud Run) the admin comes from
+        // ADMIN_USERNAME / ADMIN_PASSWORD instead (AdminAccountSeeder), so admin powers never share
+        // the demo password.
+        boolean onCloudRun = cloudRunService != null && !cloudRunService.isBlank();
+        if (!onCloudRun && !userRepository.existsByUsername("admin")) {
+            save("admin", "Morgan", "Lee", Role.ADMIN, true);
+        }
+        log.info("Demo accounts ready (dr.rivera, dr.okafor, dr.chen, jordan{}).", onCloudRun ? "" : ", admin");
     }
 
     private void therapist(String username, String first, String last, String specializations) {
