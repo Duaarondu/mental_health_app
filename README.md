@@ -47,7 +47,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 ### Patients
 - ✅ **Mood check-in** (1–5) once a day
 - ✅ **Private journal**: entries are encrypted before they're saved
-- ✅ **Book and cancel sessions** with verified therapists (30 or 50 minutes)
+- ✅ **Book and cancel sessions** with verified therapists (30 or 50 minutes), choosing from the therapist's open times for the next two weeks
 - ✅ **Messages** with their therapist (the therapist writes first)
 - ✅ **MindCare Assistant**: an AI chat in the bottom-right corner, with crisis checks in front of it
 - ✅ **"Need help now?"** on every page: 988 (call, text, chat), text HOME to 741741, 911, and "Let my therapist know"
@@ -62,6 +62,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 
 ### Therapists
 - ✅ Dashboard with their schedule
+- ✅ **Available hours**: set their weekly hours (with breaks); patients can only book inside them
 - ✅ **Crisis alerts** from their own patients, marked as followed up when handled
 - ✅ Messages to their patients
 - ✅ **Voice call** with a patient for a booked session
@@ -102,7 +103,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 | Account management | ✅ | ✅ | ✅ | ✅ Sign-up and login; admin sign-in |
 | Daily journaling (encrypted) | ✅ | — | — | ✅ |
 | Mood and progress dashboard | ✅ own | ✅ assigned patients | — | 🔜 Check-ins saved; charts next |
-| Therapy scheduling | ✅ book | ✅ see schedule | — | ✅ |
+| Therapy scheduling | ✅ book | ✅ set hours, see schedule | — | ✅ |
 | Live sessions in the browser | ✅ | ✅ | — | ✅ Encrypted voice call (WebRTC) |
 | Community discussion threads | ✅ | ✅ | ✅ moderate | Not started |
 | Therapist session notes | — | ✅ | — | Table ready (`SESSION_NOTES`), not built yet |
@@ -289,6 +290,13 @@ The round button in the bottom-right corner (patients and anonymous users) opens
 - On Google's free tier, Google may use and read what's typed. Use made-up messages for demos, or a key from a Google project with billing turned on for real use.
 - Without an AI key the assistant still works, with a fixed reply (crisis checks still run).
 
+### Booking and available hours
+
+- Each therapist sets **weekly available hours** on their dashboard, e.g. Monday 10–12 and 2–4, weekends off. Until they do, they can be booked any day from 9 AM to 9 PM.
+- Hours are saved in `THERAPIST_PROFILE.availabilitySchedule` as readable text, e.g. `MONDAY=10:00-12:00,14:00-16:00;TUESDAY=09:00-17:00`.
+- Patients pick a therapist and a length, then a **day and time from the open times**: inside the hours, in the future, on the quarter hour, and not overlapping another session of the therapist's or their own.
+- The server checks all of this again when booking, so a time outside the hours can't be booked by any route.
+
 ### Voice calls
 
 A **Join call** button appears on a booked session from 10 minutes before it starts until 30 minutes after it ends, for the patient and the therapist of that session only.
@@ -406,7 +414,7 @@ The account is created the next time the server starts. Changing the secret late
 
 | What | How |
 |---|---|
-| **Backend** (85 tests) | Run `./mvnw verify`. Covers sign-up and login, lockout, rate limits, booking rules, journal encryption, messages, the AI assistant (using a fake AI, so no real calls), admin rules (only admins, verification, suspending, the log) and voice calls (who can join and when, signals, leaving, clean-up) |
+| **Backend** (92 tests) | Run `./mvnw verify`. Covers sign-up and login, lockout, rate limits, booking rules, journal encryption, messages, the AI assistant (using a fake AI, so no real calls), admin rules (only admins, verification, suspending, the log) voice calls (who can join and when, signals, leaving, clean-up) and available hours (saving, checking, open times, booking inside the hours) |
 | **Crisis detection** | 450+ real-world phrases: 245 of 246 risk phrases caught; 2 of 206 everyday phrases flagged by mistake (a false alarm only shows support numbers) |
 | **Frontend** | Built on every pull request. The chat window was checked in a real browser (Playwright) on desktop and phone sizes, including keyboard and screen-reader use |
 | **Database** | `schema.sql` and the migrations were run on a real MySQL-compatible database before merging |
@@ -436,6 +444,7 @@ The account is created the next time the server starts. Changing the secret late
 8. Database tables for the next version (AI chat, voice calls, admin)
 9. AI assistant with crisis detection
 10. Admin login and voice calls
+11. Therapists' available hours and booking from open times
 
 ---
 
@@ -472,8 +481,11 @@ The account is created the next time the server starts. Changing the secret late
 | POST | `/api/auth/logout` | Signed in | Ends the session |
 | GET | `/api/home`, `/api/resources` | Anyone | Welcome message, list of resources |
 | GET | `/api/therapists` | Anyone | Verified therapists |
+| GET | `/api/therapists/{id}/slots?duration=50` | Signed in | Open start times for the next 14 days |
+| GET | `/api/therapist/availability` | Therapists | My weekly hours |
+| PUT | `/api/therapist/availability` | Therapists | `{days: [{day: "MONDAY", ranges: [{start: "09:00", end: "17:00"}]}]}` Save my hours (quarter hours, up to 3 blocks a day) |
 | GET | `/api/appointments` | Signed in | Patients: their sessions. Therapists: sessions booked with them |
-| POST | `/api/appointments` | Patients | `{therapistId, scheduledTime: "2026-11-20T15:00", duration: 30 or 50}`. Rejects past times, unverified therapists and double bookings |
+| POST | `/api/appointments` | Patients | `{therapistId, scheduledTime: "2026-11-20T15:00", duration: 30 or 50}`. Rejects past times, times outside the therapist's hours, unverified therapists and double bookings |
 | POST | `/api/appointments/{id}/cancel` | That patient or therapist | Cancel a scheduled session |
 | GET | `/api/journal` | Patients | Their own check-ins and journal entries, newest first |
 | POST | `/api/journal` | Patients | `{moodScore: 1-5, content}`. Empty `content` = a quick mood check-in. Text is encrypted before it's saved |

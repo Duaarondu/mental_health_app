@@ -3,6 +3,7 @@ import { cancelAppointment, getAppointments, getCrisisAlerts, getMessageThreads,
 import { formatWhen, greeting } from "../format.js";
 import AppointmentList, { canJoinCall, useNow } from "./AppointmentList.jsx";
 import CallPanel from "./CallPanel.jsx";
+import HoursEditor from "./HoursEditor.jsx";
 import MessageThread from "./MessageThread.jsx";
 
 // Starting text for a follow-up after a crisis alert; the therapist can edit it before sending.
@@ -157,6 +158,8 @@ export default function TherapistDashboard({ user }) {
         activeCallId={call?.id}
         emptyText="No sessions booked with you yet."
       />
+
+      <HoursEditor />
     </main>
   );
 }

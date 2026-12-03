@@ -26,12 +26,14 @@ public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
+    private final AvailabilityService availabilityService;
     private final ZoneId zone;
 
     public AppointmentService(AppointmentRepository appointmentRepository, UserRepository userRepository,
-            @Value("${app.time-zone:America/New_York}") String timeZone) {
+            AvailabilityService availabilityService, @Value("${app.time-zone:America/New_York}") String timeZone) {
         this.appointmentRepository = appointmentRepository;
         this.userRepository = userRepository;
+        this.availabilityService = availabilityService;
         this.zone = ZoneId.of(timeZone);
     }
 
@@ -66,6 +68,10 @@ public class AppointmentService {
         }
         if (duration == null || !ALLOWED_DURATIONS.contains(duration)) {
             throw ApiException.badRequest("Sessions are 30 or 50 minutes long.");
+        }
+        if (!availabilityService.isWithinHours(therapistId, start, duration)) {
+            throw ApiException.badRequest("That time is outside " + therapist.getDisplayName()
+                    + "'s available hours. Please pick one of the open times.");
         }
 
         List<Appointment> mine = appointmentRepository.findForClientWithStatus(clientId, AppointmentStatus.Scheduled);
