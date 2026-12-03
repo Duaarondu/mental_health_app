@@ -184,3 +184,13 @@ export function leaveCallOnClose(callId) {
     // nothing else we can do while the page closes
   }
 }
+
+// ---------- Available hours ----------
+
+// -> { days: [{ day: "MONDAY", ranges: [{ start: "09:00", end: "17:00" }] }], usingDefault, timeZone }
+export const getMyHours = () => request("/therapist/availability");
+export const saveMyHours = (days) => request("/therapist/availability", { method: "PUT", body: { days } });
+
+// -> { therapistId, duration, timeZone, days: [{ date: "2026-12-03", times: ["09:00", "09:15", ...] }] }
+export const getOpenTimes = (therapistId, duration) =>
+  request(`/therapists/${therapistId}/slots?duration=${duration}`);
