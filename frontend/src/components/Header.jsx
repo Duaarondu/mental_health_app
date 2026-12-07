@@ -29,6 +29,7 @@ export default function Header({ user, page, onNavigate, onCrisis, onLogout }) {
           <nav className="main-nav" aria-label="Main">
             {navItem("home", "Home")}
             {navItem("dashboard", "Dashboard")}
+            {navItem("resources", "Resources")}
           </nav>
         </div>
         <div className="header-actions">

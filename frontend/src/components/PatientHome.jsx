@@ -9,7 +9,7 @@ import MoodCheckIn from "./MoodCheckIn.jsx";
 import PatientMessages from "./PatientMessages.jsx";
 import ResourceList from "./ResourceList.jsx";
 
-export default function PatientHome({ user, onCrisis }) {
+export default function PatientHome({ user, onCrisis, onOpenResources }) {
   const [appointments, setAppointments] = useState([]);
   const [entries, setEntries] = useState([]);
   const [journalMood, setJournalMood] = useState(null);
@@ -118,7 +118,7 @@ export default function PatientHome({ user, onCrisis }) {
           activeCallId={call?.id}
           emptyText="You haven't booked any sessions yet."
         />
-        <ResourceList />
+        <ResourceList onOpen={onOpenResources} />
       </div>
     </main>
   );

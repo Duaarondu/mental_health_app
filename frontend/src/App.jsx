@@ -10,6 +10,7 @@ import LandingPage from "./components/LandingPage.jsx";
 import LoginPage from "./components/LoginPage.jsx";
 import PatientHome from "./components/PatientHome.jsx";
 import RecoveryCode from "./components/RecoveryCode.jsx";
+import ResourcesPage from "./components/ResourcesPage.jsx";
 import RegisterPage from "./components/RegisterPage.jsx";
 import TherapistDashboard from "./components/TherapistDashboard.jsx";
 
@@ -19,7 +20,7 @@ export default function App() {
   const [authView, setAuthView] = useState("landing"); // "landing" | "login" | "register" | "anonymous"
   const [recovery, setRecovery] = useState(null); // shown once after starting anonymously
   const [crisisOpen, setCrisisOpen] = useState(false);
-  const [page, setPage] = useState("dashboard"); // signed in: "home" | "dashboard"
+  const [page, setPage] = useState("dashboard"); // signed in: "home" | "dashboard" | "resources"
 
   const [notice, setNotice] = useState(""); // e.g. "Your session ended"
   const userRef = useRef(user);
@@ -175,12 +176,14 @@ export default function App() {
   return (
     <>
       <Header user={user} page={page} onNavigate={setPage} onCrisis={openCrisis} onLogout={handleLogout} />
-      {user.role === "Admin" ? (
+      {page === "resources" ? (
+        <ResourcesPage onCrisis={openCrisis} />
+      ) : user.role === "Admin" ? (
         <AdminDashboard user={user} />
       ) : user.role === "Therapist" ? (
         <TherapistDashboard user={user} />
       ) : (
-        <PatientHome user={user} onCrisis={openCrisis} />
+        <PatientHome user={user} onCrisis={openCrisis} onOpenResources={() => setPage("resources")} />
       )}
       <Footer />
       {chatbot}
