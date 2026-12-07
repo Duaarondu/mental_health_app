@@ -106,11 +106,11 @@ export default function BookingForm({ onBooked }) {
               <label htmlFor="book-date">Day</label>
               <select id="book-date" value={form.date} onChange={set("date")} required
                 disabled={!open || open.days.length === 0}>
-                {!form.therapistId && <option value="">Choose a therapist first</option>}
-                {open && open.days.length === 0 && <option value="">No open times</option>}
+                {!form.therapistId && <option value="">Pick a day</option>}
+                {open && open.days.length === 0 && <option value="">None open</option>}
                 {open?.days.map((d) => (
                   <option key={d.date} value={d.date}>
-                    {dayLabel(d.date)} ({d.times.length} open)
+                    {dayLabel(d.date)}
                   </option>
                 ))}
               </select>
@@ -118,7 +118,7 @@ export default function BookingForm({ onBooked }) {
             <div className="field grow">
               <label htmlFor="book-time">Time</label>
               <select id="book-time" value={form.time} onChange={set("time")} required disabled={times.length === 0}>
-                <option value="">{loadingTimes ? "Loading..." : "Choose a time"}</option>
+                <option value="">{loadingTimes ? "Loading..." : "Pick a time"}</option>
                 {times.map((t) => (
                   <option key={t} value={t}>{timeLabel(t)}</option>
                 ))}
