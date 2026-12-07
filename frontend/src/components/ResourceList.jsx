@@ -7,7 +7,7 @@ const DESCRIPTIONS = {
   "Support Groups": "Talk with others who understand",
 };
 
-export default function ResourceList() {
+export default function ResourceList({ onOpen }) {
   const [resources, setResources] = useState([]);
 
   useEffect(() => {
@@ -23,6 +23,11 @@ export default function ResourceList() {
           <span>{DESCRIPTIONS[name] || "Learn more about this resource."}</span>
         </div>
       ))}
+      {onOpen && (
+        <button type="button" className="button outline" onClick={onOpen}>
+          Breathing exercises and support groups
+        </button>
+      )}
     </section>
   );
 }

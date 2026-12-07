@@ -51,7 +51,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 - ✅ **Messages** with their therapist (the therapist writes first)
 - ✅ **MindCare Assistant**: an AI chat in the bottom-right corner, with crisis checks in front of it
 - ✅ **"Need help now?"** on every page: 988 (call, text, chat), text HOME to 741741, 911, and "Let my therapist know"
-- ✅ **Resource list**
+- ✅ **Resources page**: guided breathing exercises (box, calm and 4-7-8 breathing), 5-4-3-2-1 grounding, quick coping ideas, and support groups and helplines (NYIT Counseling & Wellness, NAMI support groups, The Trevor Project, SAMHSA)
 - ✅ **Video call** with their therapist for a booked session (from 10 minutes before it starts), with camera on/off; audio only if there's no camera
 - 🔜 **Mood trend chart** on the dashboard
 
@@ -87,7 +87,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 | | Crisis support | ✅ "Need help now?" screen, therapist alerts, crisis checks in the AI chat |
 | | Dashboard (mood trends) | 🔜 Mood check-ins are saved; the trend chart is next |
 | **Should have** | Mood check-in | ✅ |
-| | Resource library | ✅ Basic resource list |
+| | Resource library | ✅ Resources page: breathing exercises, grounding, coping ideas, support groups and helplines |
 | | Screening questionnaires | Not started |
 | **Could have** | Community events | Not started |
 | | Moderated peer support | Not started |
