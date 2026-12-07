@@ -91,8 +91,12 @@ public class CallService {
         if (!stun.isEmpty()) {
             servers.add(new IceServerDto(stun, null, null));
         }
-        if (turnUrl != null && !turnUrl.isBlank()) {
-            servers.add(new IceServerDto(List.of(turnUrl.trim()), blankToNull(turnUsername), blankToNull(turnCredential)));
+        // CALL_TURN_URL can list several addresses of the same relay, separated by commas
+        // (e.g. UDP, TCP and TLS on port 443, so calls also get through strict school or office networks)
+        List<String> turn = Arrays.stream(turnUrl == null ? new String[0] : turnUrl.split(","))
+                .map(String::trim).filter(s -> !s.isEmpty()).toList();
+        if (!turn.isEmpty()) {
+            servers.add(new IceServerDto(turn, blankToNull(turnUsername), blankToNull(turnCredential)));
         }
         this.iceServers = List.copyOf(servers);
     }

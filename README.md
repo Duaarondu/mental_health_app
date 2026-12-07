@@ -307,7 +307,7 @@ A **Join call** button appears on a booked session from 10 minutes before it sta
 4. If someone reloads the page or loses the connection, joining again reconnects both sides. Leaving tells the other person straight away.
 5. `CALL_SESSION` and `CALL_PARTICIPANT` keep the call history: who joined, when, and whether it happened (`Ended`) or only one person came (`Missed`).
 
-Limitation: calls between some strict networks (school or office Wi-Fi) need a relay ("TURN") server. Set `CALL_TURN_URL`, `CALL_TURN_USERNAME` and `CALL_TURN_CREDENTIAL` to use one; without it most calls still connect.
+Calls between some networks (school or office Wi-Fi, some phone networks) can't connect directly and need a relay ("TURN") server, which passes the encrypted audio along without being able to hear it. We use Metered's free Open Relay (20 GB a month): `CALL_TURN_URL` (one or more `turn:`/`turns:` addresses, separated by commas), `CALL_TURN_USERNAME` and `CALL_TURN_CREDENTIAL`, all kept in Secret Manager.
 
 ### Admin
 
@@ -451,7 +451,6 @@ The account is created the next time the server starts. Changing the secret late
 ## 13. Roadmap
 
 - **Mood trend chart** on the patient dashboard (a "must have" from the proposal)
-- A relay (TURN) server so voice calls connect on every network
 - Later: therapist session notes, screening questionnaires, community discussion threads, video calls
 
 ---
@@ -529,7 +528,7 @@ The account is created the next time the server starts. Changing the secret late
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite`. Change it when Google retires a model |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | *(none)*. Creates the live admin account on startup if it doesn't exist (password: 12 to 72 characters). Kept in Secret Manager |
 | `CALL_STUN_URLS` | Google's public STUN servers. Helps the two browsers find each other |
-| `CALL_TURN_URL`, `CALL_TURN_USERNAME`, `CALL_TURN_CREDENTIAL` | *(none)*. Optional relay server for calls on strict networks |
+| `CALL_TURN_URL`, `CALL_TURN_USERNAME`, `CALL_TURN_CREDENTIAL` | *(none)*. Relay (TURN) server so calls connect on every network. `CALL_TURN_URL` can list several addresses separated by commas |
 
 **Never commit real passwords or keys.**
 

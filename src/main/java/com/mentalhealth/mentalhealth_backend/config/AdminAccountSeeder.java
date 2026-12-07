@@ -19,6 +19,7 @@ import com.mentalhealth.mentalhealth_backend.service.AuthService;
  * Creates the real admin account from ADMIN_USERNAME and ADMIN_PASSWORD (kept in Secret Manager).
  * Nobody can sign up as an admin, so this is the only way an admin account appears on the live site.
  * Only creates the account if it doesn't exist yet; it never changes an existing account.
+ * If the username or password isn't allowed, it logs an error and skips (the site still starts).
  */
 @Component
 public class AdminAccountSeeder implements CommandLineRunner {
@@ -46,11 +47,16 @@ public class AdminAccountSeeder implements CommandLineRunner {
         if (username.isEmpty() && password.isEmpty()) {
             return;
         }
+        // A bad setting only skips creating the admin; the rest of the site keeps working
         if (!AuthService.isValidUsername(username) || username.toLowerCase().startsWith("anon-")) {
-            throw new IllegalStateException("ADMIN_USERNAME must be 3 to 50 letters, numbers, dots, dashes or underscores.");
+            log.error("Admin account NOT created: ADMIN_USERNAME must be 3 to 50 letters, numbers, dots, dashes"
+                    + " or underscores (no spaces or @). Fix the admin-username secret and restart.");
+            return;
         }
         if (password.length() < MIN_PASSWORD_LENGTH || password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalStateException("ADMIN_PASSWORD must be " + MIN_PASSWORD_LENGTH + " to 72 characters.");
+            log.error("Admin account NOT created: ADMIN_PASSWORD must be {} to 72 characters."
+                    + " Fix the admin-password secret and restart.", MIN_PASSWORD_LENGTH);
+            return;
         }
         if (userRepository.existsByUsername(username)) {
             return;
