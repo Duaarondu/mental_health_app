@@ -52,7 +52,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 - ✅ **MindCare Assistant**: an AI chat in the bottom-right corner, with crisis checks in front of it
 - ✅ **"Need help now?"** on every page: 988 (call, text, chat), text HOME to 741741, 911, and "Let my therapist know"
 - ✅ **Resource list**
-- ✅ **Voice call** with their therapist for a booked session (from 10 minutes before it starts)
+- ✅ **Video call** with their therapist for a booked session (from 10 minutes before it starts), with camera on/off; audio only if there's no camera
 - 🔜 **Mood trend chart** on the dashboard
 
 ### Anonymous users
@@ -65,7 +65,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 - ✅ **Available hours**: set their weekly hours (with breaks); patients can only book inside them
 - ✅ **Crisis alerts** from their own patients, marked as followed up when handled
 - ✅ Messages to their patients
-- ✅ **Voice call** with a patient for a booked session
+- ✅ **Video call** with a patient for a booked session
 - ✅ Must be verified by an admin before patients can book them
 
 ### Admin
@@ -93,7 +93,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 | | Moderated peer support | Not started |
 | | AI support companion (non-diagnostic) | ✅ MindCare Assistant (never diagnoses) |
 | **Won't have** | Medication purchasing | Not built, as planned |
-| | Video calls | Not built, as planned; we built a **voice call** instead |
+| | Video calls | Built after all, as an extra: encrypted **video calls** in the browser (WebRTC) |
 | | Medical diagnosis | Not built, as planned; the AI is told never to diagnose |
 
 ### Who can do what
@@ -104,7 +104,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 | Daily journaling (encrypted) | ✅ | — | — | ✅ |
 | Mood and progress dashboard | ✅ own | ✅ assigned patients | — | 🔜 Check-ins saved; charts next |
 | Therapy scheduling | ✅ book | ✅ set hours, see schedule | — | ✅ |
-| Live sessions in the browser | ✅ | ✅ | — | ✅ Encrypted voice call (WebRTC) |
+| Live sessions in the browser | ✅ | ✅ | — | ✅ Encrypted video call (WebRTC), audio-only fallback |
 | Community discussion threads | ✅ | ✅ | ✅ moderate | Not started |
 | Therapist session notes | — | ✅ | — | Table ready (`SESSION_NOTES`), not built yet |
 | User and system administration | — | — | ✅ | ✅ Verify therapists, suspend accounts, activity log, report |
@@ -116,7 +116,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 | MySQL on a local database, backed up by AWS | MySQL on **Google Cloud SQL**, backend on **Google Cloud Run**, frontend on **Vercel** |
 | Three kinds of users | Added a fourth: **anonymous** users |
 | Encrypted journals | Journals, therapist messages and AI chats are all encrypted (AES-256-GCM) |
-| WebRTC video sessions | WebRTC **voice** calls (audio only), encrypted, browser to browser |
+| WebRTC video sessions | WebRTC video calls, encrypted, browser to browser (built, even though the MoSCoW table said "won't have") |
 | AI companion as a "could have" | Built, with layered crisis detection |
 | Built in IntelliJ IDEA | Any editor works; builds and tests also run automatically on GitHub |
 
@@ -297,7 +297,9 @@ The round button in the bottom-right corner (patients and anonymous users) opens
 - Patients pick a therapist and a length, then a **day and time from the open times**: inside the hours, in the future, on the quarter hour, and not overlapping another session of the therapist's or their own.
 - The server checks all of this again when booking, so a time outside the hours can't be booked by any route.
 
-### Voice calls
+### Video calls
+
+Calls send the camera and microphone. People can turn their camera off (the other side then sees their initials), and anyone without a camera joins with audio only. A **Larger** button makes the call window big.
 
 A **Join call** button appears on a booked session from 10 minutes before it starts until 30 minutes after it ends, for the patient and the therapist of that session only.
 
@@ -451,7 +453,7 @@ The account is created the next time the server starts. Changing the secret late
 ## 13. Roadmap
 
 - **Mood trend chart** on the patient dashboard (a "must have" from the proposal)
-- Later: therapist session notes, screening questionnaires, community discussion threads, video calls
+- Later: therapist session notes, screening questionnaires, community discussion threads
 
 ---
 

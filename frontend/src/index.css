@@ -441,8 +441,23 @@ textarea.message-text { min-height: 90px; padding: 10px 14px; resize: vertical; 
 .call-actions .button { flex: 1; }
 .call-note { margin: 0; font-size: 13px; color: var(--muted); }
 .call-error { margin: 0; font-size: 14px; }
+.call-panel.with-video { width: 400px; }
+.call-stage { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #1f2a24; }
+.call-stage.hidden { position: absolute; width: 1px; height: 1px; aspect-ratio: auto; opacity: 0; pointer-events: none; }
+.call-remote { width: 100%; height: 100%; object-fit: cover; display: block; background: #1f2a24; }
+.call-remote.off { opacity: 0; }
+.call-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #e3ede7; font-size: 14px; }
+.call-avatar { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--sage); color: #fff; font-size: 22px; font-weight: 800; }
+.call-self { position: absolute; right: 10px; bottom: 10px; width: 28%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 2px solid #fff; transform: scaleX(-1); background: #1f2a24; }
+.call-self.off { opacity: 0.35; }
+.call-actions { flex-wrap: wrap; }
+.call-panel.big { left: 50%; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: min(960px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); z-index: 60; }
+.call-panel.big .call-stage { aspect-ratio: auto; height: min(70vh, 640px); }
 @media (max-width: 600px) {
-  .call-panel { left: 12px; right: 84px; bottom: 12px; width: auto; max-width: none; padding: 14px; }
+  .call-panel, .call-panel.with-video { left: 12px; right: 84px; bottom: 12px; width: auto; max-width: none; padding: 14px; }
+  .call-panel.with-video { right: 12px; bottom: 84px; }
+  .call-panel.big { left: 8px; right: 8px; top: 8px; bottom: 8px; width: auto; transform: none; max-height: none; overflow-y: auto; }
+  .call-panel.big .call-stage { height: 60vh; }
 }
 
 /* ---------- Admin ---------- */

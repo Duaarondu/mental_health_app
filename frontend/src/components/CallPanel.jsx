@@ -8,7 +8,7 @@ const SLOW_POLL_MS = 2500;
 const OFFER_RETRY_MS = 15000;
 
 const STATUS_TEXT = {
-  mic: "Asking for your microphone...",
+  mic: "Asking for your camera and microphone...",
   joining: "Joining the call...",
   waiting: (name) => `Waiting for ${name} to join...`,
   connecting: (name) => `Connecting to ${name}...`,
@@ -38,8 +38,16 @@ export default function CallPanel({ appointment, otherName, onClose }) {
   const [muted, setMuted] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [name, setName] = useState(otherName);
-  const audioRef = useRef(null);
-  const streamRef = useRef(null); // my microphone
+  const [hasCamera, setHasCamera] = useState(false); // I'm sending video
+  const [camOn, setCamOn] = useState(true);
+  const [remoteCam, setRemoteCam] = useState(false); // the other person's video is arriving
+  const [big, setBig] = useState(false);
+  const [notice, setNotice] = useState("");
+  const remoteRef = useRef(null); // the other person's video (and audio)
+  const localRef = useRef(null); // my own camera preview
+  const streamRef = useRef(null); // my camera and microphone
+  const videoSenderRef = useRef(null); // sends my camera to the current connection
+  const camOnRef = useRef(true);
   const leaveRef = useRef(() => {});
 
   // Everything about the live call lives in this one effect, so it's set up and torn down together
@@ -69,6 +77,8 @@ export default function CallPanel({ appointment, otherName, onClose }) {
       pendingCandidates = [];
       clearTimeout(offerTimer);
       connected = false;
+      videoSenderRef.current = null;
+      setRemoteCam(false);
     }
 
     function newPeer() {
@@ -81,6 +91,9 @@ export default function CallPanel({ appointment, otherName, onClose }) {
       });
       pc = new RTCPeerConnection({ iceServers });
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+      const videoSender = pc.getSenders().find((s) => s.track?.kind === "video") || null;
+      videoSenderRef.current = videoSender;
+      if (videoSender && !camOnRef.current) videoSender.replaceTrack(null).catch(() => {}); // camera is off
       const thisPc = pc;
       // Network routes are only sent after our offer/answer has reached the server, so the other
       // browser always gets them in the right order
@@ -98,9 +111,10 @@ export default function CallPanel({ appointment, otherName, onClose }) {
         outbox.splice(0).forEach(sendCandidate);
       };
       pc.ontrack = (e) => {
-        if (audioRef.current) {
-          audioRef.current.srcObject = e.streams[0];
-          audioRef.current.play?.().catch(() => {});
+        const el = remoteRef.current;
+        if (el && el.srcObject !== e.streams[0]) {
+          el.srcObject = e.streams[0];
+          el.play?.().catch(() => {});
         }
       };
       pc.onconnectionstatechange = () => {
@@ -249,12 +263,25 @@ export default function CallPanel({ appointment, otherName, onClose }) {
           throw Object.assign(new Error("This browser can't make calls. Please try Chrome, Edge, Firefox or Safari."), { fatal: true });
         }
         try {
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-          streamRef.current = stream;
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 }, facingMode: "user" },
+          });
         } catch {
-          throw Object.assign(new Error(
-            "MindCare can't use your microphone. Allow microphone access for this site in your browser, then try again.",
-          ), { fatal: true });
+          // No camera, or camera blocked: join with the microphone only
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            if (!stopped) setNotice("Your camera isn't available, so you joined with audio only.");
+          } catch {
+            throw Object.assign(new Error(
+              "MindCare can't use your microphone. Allow microphone (and camera) access for this site in your browser, then try again.",
+            ), { fatal: true });
+          }
+        }
+        streamRef.current = stream;
+        if (!stopped && stream.getVideoTracks().length > 0) {
+          setHasCamera(true);
+          if (localRef.current) localRef.current.srcObject = stream;
         }
         if (stopped) {
           stream.getTracks().forEach((t) => t.stop());
@@ -287,6 +314,45 @@ export default function CallPanel({ appointment, otherName, onClose }) {
     return () => clearInterval(timer);
   }, [phase]);
 
+  // Is the other person's picture actually arriving? (Their camera may be off, or they have none.)
+  // Count the video frames shown: if none arrive for 2 seconds, show their initials instead.
+  useEffect(() => {
+    let last = -1;
+    let still = 0;
+    const timer = setInterval(() => {
+      const v = remoteRef.current;
+      const live = v?.srcObject?.getVideoTracks?.().some((t) => t.readyState === "live");
+      if (!live) {
+        setRemoteCam(false);
+        return;
+      }
+      const frames = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : (v.webkitDecodedFrameCount ?? 0);
+      if (frames !== last) {
+        last = frames;
+        still = 0;
+        setRemoteCam(frames > 0);
+      } else if (++still >= 2) {
+        setRemoteCam(false);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Show my own camera once the preview element exists
+  useEffect(() => {
+    if (hasCamera && localRef.current && streamRef.current) localRef.current.srcObject = streamRef.current;
+  }, [hasCamera, camOn]);
+
+  function toggleCamera() {
+    const next = !camOn;
+    camOnRef.current = next;
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (track) track.enabled = next; // turns the camera light off too
+    // Stop sending pictures completely, so the other side shows your name instead of a black box
+    videoSenderRef.current?.replaceTrack(next ? track : null).catch(() => {});
+    setCamOn(next);
+  }
+
   function toggleMute() {
     const next = !muted;
     streamRef.current?.getAudioTracks().forEach((t) => {
@@ -301,9 +367,11 @@ export default function CallPanel({ appointment, otherName, onClose }) {
   }
 
   const statusText = typeof STATUS_TEXT[phase] === "function" ? STATUS_TEXT[phase](name) : STATUS_TEXT[phase];
+  const initials = (name || "?").replace(/^Dr\.\s*/, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const showStage = phase !== "error";
 
   return (
-    <section className="call-panel" aria-label={`Call with ${name}`}>
+    <section className={`call-panel${showStage ? " with-video" : ""}${big ? " big" : ""}`} aria-label={`Call with ${name}`}>
       <div className="call-head">
         <span className={`call-dot ${phase}`} aria-hidden="true" />
         <div className="call-title">
@@ -316,8 +384,23 @@ export default function CallPanel({ appointment, otherName, onClose }) {
       </div>
 
       {error && <p className="error-text call-error" role="alert">{error}</p>}
+      {notice && !error && <p className="call-note">{notice}</p>}
 
-      <audio ref={audioRef} autoPlay playsInline />
+      <div className={`call-stage${showStage ? "" : " hidden"}`}>
+        {/* The other person's video. It also plays their audio, so it stays in the page even when hidden. */}
+        <video ref={remoteRef} className={`call-remote${remoteCam ? "" : " off"}`} autoPlay playsInline
+          aria-label={`${name}'s video`} />
+        {!remoteCam && (
+          <div className="call-placeholder" aria-hidden="true">
+            <span className="call-avatar">{initials}</span>
+            <span>{phase === "connected" ? `${name}'s camera is off` : ""}</span>
+          </div>
+        )}
+        {hasCamera && (
+          <video ref={localRef} className={`call-self${camOn ? "" : " off"}`} autoPlay playsInline muted
+            aria-label="Your camera" />
+        )}
+      </div>
 
       <div className="call-actions">
         {phase !== "error" && (
@@ -326,11 +409,23 @@ export default function CallPanel({ appointment, otherName, onClose }) {
             {muted ? "Unmute" : "Mute"}
           </button>
         )}
+        {phase !== "error" && hasCamera && (
+          <button type="button" className={`button small ${camOn ? "outline" : "primary"}`}
+            aria-pressed={!camOn} onClick={toggleCamera}>
+            {camOn ? "Camera off" : "Camera on"}
+          </button>
+        )}
+        {phase !== "error" && (
+          <button type="button" className="button small ghost" onClick={() => setBig((b) => !b)}
+            aria-pressed={big}>
+            {big ? "Smaller" : "Larger"}
+          </button>
+        )}
         <button type="button" className="button small crisis-solid" onClick={hangUp}>
           {phase === "error" ? "Close" : "Leave call"}
         </button>
       </div>
-      <p className="call-note">Audio goes directly between you and {name}, encrypted. It is never recorded.</p>
+      <p className="call-note">Video and audio go directly between you and {name}, encrypted. Nothing is recorded.</p>
     </section>
   );
 }
