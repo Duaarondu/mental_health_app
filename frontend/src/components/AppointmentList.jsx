@@ -24,7 +24,8 @@ export function canJoinCall(appt, now = new Date()) {
 }
 
 // Used by patients (shows the therapist) and therapists (shows the client)
-export default function AppointmentList({ title, appointments, viewer, onCancel, onJoinCall, activeCallId, emptyText }) {
+// onNotes (therapists): opens the clinical notes for that session
+export default function AppointmentList({ title, appointments, viewer, onCancel, onJoinCall, onNotes, activeCallId, emptyText }) {
   const now = useNow();
 
   return (
@@ -50,6 +51,12 @@ export default function AppointmentList({ title, appointments, viewer, onCancel,
                   <button type="button" className="button primary small" disabled={activeCallId === a.id}
                     onClick={() => onJoinCall(a)} aria-label={`Join call with ${other}`}>
                     {activeCallId === a.id ? "In call" : "Join call"}
+                  </button>
+                )}
+                {onNotes && a.status !== "Cancelled" && (
+                  <button type="button" className="button outline small" onClick={() => onNotes(a)}
+                    aria-label={`Notes for the session with ${other} on ${formatWhen(a.scheduledTime)}`}>
+                    Notes
                   </button>
                 )}
                 {a.status === "Scheduled" && onCancel && (

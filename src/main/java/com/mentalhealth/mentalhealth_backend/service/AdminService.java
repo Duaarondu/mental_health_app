@@ -22,6 +22,9 @@ import com.mentalhealth.mentalhealth_backend.dto.AdminDtos.SummaryDto;
 import com.mentalhealth.mentalhealth_backend.dto.AdminDtos.TherapistDto;
 import com.mentalhealth.mentalhealth_backend.dto.AdminDtos.UserRowDto;
 import com.mentalhealth.mentalhealth_backend.dto.AdminDtos.WeekCount;
+import com.mentalhealth.mentalhealth_backend.dto.CrisisDtos.AdminCrisisAlertDto;
+import com.mentalhealth.mentalhealth_backend.dto.NoteDtos.NotedPatientDto;
+import com.mentalhealth.mentalhealth_backend.dto.NoteDtos.PatientNotesDto;
 import com.mentalhealth.mentalhealth_backend.model.AdminActionLog;
 import com.mentalhealth.mentalhealth_backend.model.AppointmentStatus;
 import com.mentalhealth.mentalhealth_backend.model.ChatSender;
@@ -40,7 +43,8 @@ import jakarta.persistence.EntityManager;
  * the activity log. Every change is written to ADMIN_ACTION_LOG.
  *
  * Admins never see private content: journals, messages and AI chats stay encrypted and are only
- * ever counted, never read.
+ * ever counted, never read. The one exception is clinical notes, which admins can read for
+ * oversight; every time they do, it is written to the activity log.
  */
 @Service
 @Transactional
@@ -55,16 +59,21 @@ public class AdminService {
     private final AdminActionLogRepository log;
     private final UserSessions userSessions;
     private final EntityManager em;
+    private final ClinicalNotesService clinicalNotes;
+    private final CrisisService crisisService;
     private final ZoneId zone;
 
     public AdminService(UserRepository users, TherapistProfileRepository therapistProfiles,
             AdminActionLogRepository log, UserSessions userSessions, EntityManager em,
+            ClinicalNotesService clinicalNotes, CrisisService crisisService,
             @Value("${app.time-zone:America/New_York}") String timeZone) {
         this.users = users;
         this.therapistProfiles = therapistProfiles;
         this.log = log;
         this.userSessions = userSessions;
         this.em = em;
+        this.clinicalNotes = clinicalNotes;
+        this.crisisService = crisisService;
         this.zone = ZoneId.of(timeZone);
     }
 
@@ -105,6 +114,8 @@ public class AdminService {
                         Map.of("since", weekAgo)),
                 count("select count(m) from ChatbotMessage m where m.createdAt >= :since and m.flaggedCrisis = true"
                         + " and m.sender = :sender", Map.of("since", weekAgo, "sender", ChatSender.User)),
+                count("select count(j) from JournalEntry j where j.entryDate >= :since and j.flaggedCrisis = true",
+                        Map.of("since", weekAgo)),
                 count("select count(c) from CallSession c where c.createdAt >= :since", Map.of("since", weekAgo)),
                 // USER.createdAt is filled in with the server's own clock, so weeks use that clock too
                 newAccountsByWeek(LocalDate.now()));
@@ -232,6 +243,46 @@ public class AdminService {
         return toUserRow(u);
     }
 
+    // ---------- Crisis alerts ----------
+
+    /** Every open crisis alert, including patients who have no therapist yet. */
+    @Transactional(readOnly = true)
+    public List<AdminCrisisAlertDto> crisisAlerts(Integer adminId) {
+        requireAdmin(adminId);
+        return crisisService.openAlerts();
+    }
+
+    /** The admin (or someone they asked) has followed up. Logged with the optional note. */
+    public void resolveCrisisAlert(Integer adminId, Integer clientId, String note) {
+        User admin = requireAdmin(adminId);
+        User client = users.findById(clientId == null ? -1 : clientId)
+                .orElseThrow(() -> ApiException.notFound("Account not found."));
+        if (!crisisService.resolveAsAdmin(clientId)) {
+            throw ApiException.badRequest("There's no open crisis alert for this person.");
+        }
+        record(admin, "ResolveCrisisAlert", "USER", client.getUserId(),
+                withReason("Closed the crisis alert for " + client.getDisplayName() + " (" + client.getUsername() + ")", note));
+    }
+
+    // ---------- Clinical notes ----------
+
+    /** Patients who have notes, with counts only. Reading the notes is a separate, logged step. */
+    @Transactional(readOnly = true)
+    public List<NotedPatientDto> patientsWithNotes(Integer adminId) {
+        requireAdmin(adminId);
+        return clinicalNotes.patientsWithNotes();
+    }
+
+    /** Opens a patient's notes. Every view is written to the activity log. */
+    public PatientNotesDto readClinicalNotes(Integer adminId, Integer clientId, String reason) {
+        User admin = requireAdmin(adminId);
+        PatientNotesDto result = clinicalNotes.notesForAdmin(clientId);
+        record(admin, "ViewClinicalNotes", "SESSION_NOTES", result.clientId(),
+                withReason("Read " + result.notes().size() + " clinical note"
+                        + (result.notes().size() == 1 ? "" : "s") + " for " + result.clientName(), reason));
+        return result;
+    }
+
     // ---------- Activity log ----------
 
     @Transactional(readOnly = true)
@@ -259,11 +310,16 @@ public class AdminService {
     }
 
     private void record(User admin, String action, User target, String details) {
+        record(admin, action, "USER", target.getUserId(), details);
+    }
+
+    /** targetRecordId: for SESSION_NOTES it is the patient's userId (the notes read were all of theirs). */
+    private void record(User admin, String action, String targetTable, Integer targetRecordId, String details) {
         AdminActionLog entry = new AdminActionLog();
         entry.setAdmin(admin);
         entry.setActionType(action);
-        entry.setTargetTable("USER");
-        entry.setTargetRecordId(target.getUserId());
+        entry.setTargetTable(targetTable);
+        entry.setTargetRecordId(targetRecordId);
         entry.setActionDetails(details);
         entry.setCreatedAt(now());
         log.save(entry);

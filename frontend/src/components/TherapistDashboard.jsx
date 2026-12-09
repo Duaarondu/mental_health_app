@@ -5,6 +5,7 @@ import AppointmentList, { canJoinCall, useNow } from "./AppointmentList.jsx";
 import CallPanel from "./CallPanel.jsx";
 import HoursEditor from "./HoursEditor.jsx";
 import MessageThread from "./MessageThread.jsx";
+import PatientNotes from "./PatientNotes.jsx";
 
 // Starting text for a follow-up after a crisis alert; the therapist can edit it before sending.
 const FOLLOW_UP_TEMPLATE =
@@ -18,6 +19,7 @@ export default function TherapistDashboard({ user }) {
   const [open, setOpen] = useState(null); // { id, name, draft }
   const [error, setError] = useState("");
   const [call, setCall] = useState(null); // the appointment whose call is open
+  const [notesFocus, setNotesFocus] = useState(null); // { clientId, appointmentId } from "Notes"
   const clock = useNow();
 
   const load = useCallback(() => {
@@ -54,6 +56,11 @@ export default function TherapistDashboard({ user }) {
     } catch (err) {
       setError(err.message);
     }
+  }
+
+  function openNotes(appt) {
+    setNotesFocus({ clientId: appt.clientId, appointmentId: appt.id });
+    document.getElementById("patient-notes")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async function handleCancel(appt) {
@@ -97,13 +104,23 @@ export default function TherapistDashboard({ user }) {
       <section className="card stack" aria-live="polite">
         <h2>Crisis alerts</h2>
         {alerts.length === 0 ? (
-          <p className="muted">No one has asked for urgent help.</p>
+          <p className="muted">No one needs urgent follow-up right now.</p>
         ) : (
           <ul className="alert-list">
             {alerts.map((a) => (
               <li key={a.clientId}>
                 <span>
-                  <strong>{a.clientName}</strong> pressed "Need help now" and asked you to follow up.
+                  {a.source === "Journal" ? (
+                    <>
+                      <strong>{a.clientName}</strong> wrote a journal entry that our crisis check flagged
+                      {a.raisedAt ? ` (${formatWhen(a.raisedAt)})` : ""}. The entry stays private, so please check in with them.
+                    </>
+                  ) : (
+                    <>
+                      <strong>{a.clientName}</strong> pressed "Need help now" and asked you to follow up
+                      {a.raisedAt ? ` (${formatWhen(a.raisedAt)})` : ""}.
+                    </>
+                  )}
                 </span>
                 <span className="row-sm">
                   <button type="button" className="button primary small" onClick={() => openFollowUp(a)}>
@@ -155,9 +172,12 @@ export default function TherapistDashboard({ user }) {
         viewer="therapist"
         onCancel={handleCancel}
         onJoinCall={setCall}
+        onNotes={openNotes}
         activeCallId={call?.id}
         emptyText="No sessions booked with you yet."
       />
+
+      <PatientNotes focus={notesFocus} refreshKey={appointments.length} />
 
       <HoursEditor />
     </main>

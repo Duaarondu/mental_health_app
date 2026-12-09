@@ -1,6 +1,7 @@
 package com.mentalhealth.mentalhealth_backend.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +17,9 @@ import com.mentalhealth.mentalhealth_backend.dto.AdminDtos.ReasonRequest;
 import com.mentalhealth.mentalhealth_backend.dto.AdminDtos.SummaryDto;
 import com.mentalhealth.mentalhealth_backend.dto.AdminDtos.TherapistDto;
 import com.mentalhealth.mentalhealth_backend.dto.AdminDtos.UserRowDto;
+import com.mentalhealth.mentalhealth_backend.dto.CrisisDtos.AdminCrisisAlertDto;
+import com.mentalhealth.mentalhealth_backend.dto.NoteDtos.NotedPatientDto;
+import com.mentalhealth.mentalhealth_backend.dto.NoteDtos.PatientNotesDto;
 import com.mentalhealth.mentalhealth_backend.security.AppUserPrincipal;
 import com.mentalhealth.mentalhealth_backend.service.AdminService;
 
@@ -30,6 +34,10 @@ import com.mentalhealth.mentalhealth_backend.service.AdminService;
  * POST /api/admin/users/{id}/suspend             block sign-in and sign out everywhere {reason}
  * POST /api/admin/users/{id}/restore             allow sign-in again
  * GET  /api/admin/activity                       the last 100 admin actions
+ * GET  /api/admin/crisis-alerts                  every open crisis alert (button or journal check)
+ * POST /api/admin/crisis-alerts/{clientId}/resolve  close an alert after following up {reason}
+ * GET  /api/admin/notes                          patients who have clinical notes (counts only)
+ * POST /api/admin/patients/{clientId}/notes      read a patient's clinical notes {reason}; logged
  */
 @RestController
 @RequestMapping("/api/admin")
@@ -82,5 +90,29 @@ public class AdminController {
     @GetMapping("/activity")
     public List<LogEntryDto> activity(@AuthenticationPrincipal AppUserPrincipal me) {
         return adminService.activity(me.getUserId());
+    }
+
+    @GetMapping("/crisis-alerts")
+    public List<AdminCrisisAlertDto> crisisAlerts(@AuthenticationPrincipal AppUserPrincipal me) {
+        return adminService.crisisAlerts(me.getUserId());
+    }
+
+    @PostMapping("/crisis-alerts/{clientId}/resolve")
+    public Map<String, Boolean> resolveCrisisAlert(@AuthenticationPrincipal AppUserPrincipal me,
+            @PathVariable Integer clientId, @RequestBody(required = false) ReasonRequest req) {
+        adminService.resolveCrisisAlert(me.getUserId(), clientId, req == null ? null : req.reason());
+        return Map.of("resolved", true);
+    }
+
+    @GetMapping("/notes")
+    public List<NotedPatientDto> patientsWithNotes(@AuthenticationPrincipal AppUserPrincipal me) {
+        return adminService.patientsWithNotes(me.getUserId());
+    }
+
+    /** POST, not GET: opening the notes writes to the activity log. */
+    @PostMapping("/patients/{clientId}/notes")
+    public PatientNotesDto readNotes(@AuthenticationPrincipal AppUserPrincipal me, @PathVariable Integer clientId,
+            @RequestBody(required = false) ReasonRequest req) {
+        return adminService.readClinicalNotes(me.getUserId(), clientId, req == null ? null : req.reason());
     }
 }

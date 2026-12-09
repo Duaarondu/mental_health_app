@@ -40,6 +40,10 @@ public class JournalEntry {
     @Column(name = "encryptedContent", nullable = false, columnDefinition = "TEXT")
     private String encryptedContent;
 
+    /** Set when our crisis check (CrisisDetector, on the server) matched this entry's text. */
+    @Column(name = "flaggedCrisis", nullable = false)
+    private Boolean flaggedCrisis = false;
+
     public Integer getEntryId() { return entryId; }
     public void setEntryId(Integer entryId) { this.entryId = entryId; }
     public User getClient() { return client; }
@@ -50,4 +54,6 @@ public class JournalEntry {
     public void setMoodScore(Float moodScore) { this.moodScore = moodScore; }
     public String getEncryptedContent() { return encryptedContent; }
     public void setEncryptedContent(String encryptedContent) { this.encryptedContent = encryptedContent; }
+    public boolean isFlaggedCrisis() { return Boolean.TRUE.equals(flaggedCrisis); }
+    public void setFlaggedCrisis(boolean flaggedCrisis) { this.flaggedCrisis = flaggedCrisis; }
 }

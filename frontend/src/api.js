@@ -96,17 +96,19 @@ export const cancelAppointment = (id) => request(`/appointments/${id}/cancel`, {
 // Patient taps "Let my therapist know". Returns { notified, therapistNames }
 export const sendCrisisAlert = () => request("/crisis/alert", { method: "POST" });
 
-// Therapist dashboard
+// Therapist dashboard: [{ clientId, clientName, source: "Button" | "Journal", raisedAt }]
 export const getCrisisAlerts = () => request("/therapist/alerts");
 export const resolveCrisisAlert = (clientId) =>
   request(`/therapist/alerts/${clientId}/resolve`, { method: "POST" });
 
 // ---------- Mood check-ins & journal (patients) ----------
 
-// Newest first: [{ id, entryDate, moodScore, content }]
+// Newest first: [{ id, entryDate, moodScore, content, flagged }]
 export const getJournal = () => request("/journal");
 
 // moodScore 1-5. Leave content empty for a quick mood check-in.
+// -> { id, entryDate, moodScore, content, flagged, careTeamNotified: ["Dr. Lee"] }
+// flagged = our crisis check (on the server) matched the text; show support right away.
 export const addJournalEntry = (moodScore, content = "") =>
   request("/journal", { method: "POST", body: { moodScore, content } });
 
@@ -159,6 +161,30 @@ export const restoreUser = (id) => request(`/admin/users/${id}/restore`, { metho
 
 // [{ id, admin, action, targetTable, targetId, details, at }], newest first
 export const getAdminActivity = () => request("/admin/activity");
+
+// [{ clientId, clientName, username, source: "Button" | "Journal", raisedAt, therapistNames }]
+export const getAdminCrisisAlerts = () => request("/admin/crisis-alerts");
+export const resolveAdminCrisisAlert = (clientId, reason) =>
+  request(`/admin/crisis-alerts/${clientId}/resolve`, { method: "POST", body: { reason } });
+
+// Patients who have clinical notes (counts only): [{ clientId, clientName, username, noteCount, lastNoteAt }]
+export const getAdminNotedPatients = () => request("/admin/notes");
+// Opens the notes. Every call is written to the activity log, with the reason.
+export const readPatientNotesAsAdmin = (clientId, reason) =>
+  request(`/admin/patients/${clientId}/notes`, { method: "POST", body: { reason } });
+
+// ---------- Clinical notes (therapists) ----------
+
+// [{ clientId, clientName, lastSession, nextSession, noteCount, crisisOpen }]
+export const getMyPatients = () => request("/therapist/patients");
+
+// { clientId, clientName, crisisOpen,
+//   notes: [{ id, appointmentId, sessionTime, sessionLength, authorId, authorName, mine, content, createdAt, updatedAt }],
+//   mySessions: [{ appointmentId, scheduledTime, duration, status, hasNote }] }
+export const getPatientNotes = (clientId) => request(`/therapist/patients/${clientId}/notes`);
+
+export const saveSessionNote = (appointmentId, content) =>
+  request(`/therapist/appointments/${appointmentId}/note`, { method: "PUT", body: { content } });
 
 // ---------- Voice calls ----------
 

@@ -8,11 +8,14 @@ const MAX_LENGTH = 5000;
 const PAGE = 10;
 
 // Private journal. Text is encrypted by the server before it's saved; therapists can't read it.
-const Journal = forwardRef(function Journal({ entries, mood, onMoodChange, onSaved }, textRef) {
+// The server also runs our crisis check on new entries (nothing goes to an AI service). If it
+// matches, we show support here right away, and the server alerts their therapist(s) and the admins.
+const Journal = forwardRef(function Journal({ entries, mood, onMoodChange, onSaved, onCrisis }, textRef) {
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [shown, setShown] = useState(PAGE);
+  const [support, setSupport] = useState(null); // { therapists: [...] } after a flagged entry
 
   async function handleSave(e) {
     e.preventDefault();
@@ -27,8 +30,9 @@ const Journal = forwardRef(function Journal({ entries, mood, onMoodChange, onSav
     setSaving(true);
     setError("");
     try {
-      await addJournalEntry(mood, text);
+      const saved = await addJournalEntry(mood, text);
       setText("");
+      setSupport(saved?.flagged ? { therapists: saved.careTeamNotified ?? [] } : null);
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -53,6 +57,43 @@ const Journal = forwardRef(function Journal({ entries, mood, onMoodChange, onSav
         <h2 id="journal-title">My journal</h2>
         <p className="private-note"><LockIcon /> Private. Encrypted before it's saved. Your therapist can't read it.</p>
       </div>
+      <p className="muted small-print">
+        If an entry sounds like you might be in danger, we'll show you support right away and let your
+        therapist and the MindCare team know so someone checks in. They're told an entry was flagged, never what it says.
+      </p>
+
+      {support && (
+        <div className="journal-support" role="alert">
+          <h3 className="small-heading">It sounds like things are really hard right now. You don't have to face this alone.</h3>
+          <div className="crisis-grid">
+            <a className="crisis-option urgent" href="tel:988">
+              <strong>Call 988</strong>
+              <span>Suicide &amp; Crisis Lifeline</span>
+            </a>
+            <a className="crisis-option urgent" href="sms:988">
+              <strong>Text 988</strong>
+              <span>If talking feels like too much</span>
+            </a>
+            <a className="crisis-option" href="sms:741741?body=HOME">
+              <strong>Text HOME to 741741</strong>
+              <span>Crisis Text Line</span>
+            </a>
+          </div>
+          <p className="danger-note">In immediate danger? Call <a href="tel:911">911</a>.</p>
+          <p>
+            {support.therapists.length > 0
+              ? `We let ${support.therapists.join(" and ")} know so they can check in with you.`
+              : "We let the MindCare team know so someone can check in with you."}{" "}
+            Your entry stays private.
+          </p>
+          <div className="row-sm">
+            {onCrisis && (
+              <button type="button" className="button primary small" onClick={onCrisis}>More support options</button>
+            )}
+            <button type="button" className="button ghost small" onClick={() => setSupport(null)}>Close</button>
+          </div>
+        </div>
+      )}
 
       <form className="stack" onSubmit={handleSave}>
         <div className="field">

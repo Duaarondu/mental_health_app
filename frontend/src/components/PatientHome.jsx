@@ -106,7 +106,7 @@ export default function PatientHome({ user, onCrisis, onOpenResources }) {
       </div>
 
       <Journal ref={journalTextRef} entries={entries} mood={journalMood} onMoodChange={setJournalMood}
-        onSaved={loadJournal} />
+        onSaved={loadJournal} onCrisis={onCrisis} />
 
       <div className="row-lg">
         <AppointmentList

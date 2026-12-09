@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS CLIENT_PROFILE (
     profileData TEXT,
     medicalHistorySummary TEXT,
     isCrisisActive BOOLEAN DEFAULT FALSE,
+    crisisSource VARCHAR(20) NULL,
+    crisisRaisedAt TIMESTAMP NULL,
     CONSTRAINT fk_client_user FOREIGN KEY (clientId) REFERENCES USER(userId) ON DELETE CASCADE
 );
 
@@ -43,6 +45,7 @@ CREATE TABLE IF NOT EXISTS JOURNAL_ENTRY (
     entryDate TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     moodScore FLOAT NOT NULL,
     encryptedContent TEXT NOT NULL,
+    flaggedCrisis BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_journal_client FOREIGN KEY (clientId) REFERENCES USER(userId) ON DELETE CASCADE
 );
 
@@ -64,6 +67,7 @@ CREATE TABLE IF NOT EXISTS SESSION_NOTES (
     clientId INT NOT NULL,
     encryptedNotes TEXT NOT NULL,
     createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updatedAt TIMESTAMP NULL,
     CONSTRAINT fk_notes_appointment FOREIGN KEY (appointmentId) REFERENCES APPOINTMENT(appointmentId) ON DELETE CASCADE,
     CONSTRAINT fk_notes_therapist FOREIGN KEY (therapistId) REFERENCES USER(userId) ON DELETE CASCADE,
     CONSTRAINT fk_notes_client FOREIGN KEY (clientId) REFERENCES USER(userId) ON DELETE CASCADE
