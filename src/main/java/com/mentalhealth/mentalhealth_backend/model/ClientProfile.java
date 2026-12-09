@@ -1,5 +1,7 @@
 package com.mentalhealth.mentalhealth_backend.model;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -24,6 +26,14 @@ public class ClientProfile {
     @Column(name = "isCrisisActive")
     private Boolean isCrisisActive = false;
 
+    /** What raised the open alert: "Button" (the patient asked) or "Journal" (our crisis check). */
+    @Column(name = "crisisSource", length = 20)
+    private String crisisSource;
+
+    /** When the open alert was last raised. */
+    @Column(name = "crisisRaisedAt")
+    private LocalDateTime crisisRaisedAt;
+
     public ClientProfile() {
     }
 
@@ -39,4 +49,8 @@ public class ClientProfile {
     public void setMedicalHistorySummary(String medicalHistorySummary) { this.medicalHistorySummary = medicalHistorySummary; }
     public Boolean getIsCrisisActive() { return isCrisisActive; }
     public void setIsCrisisActive(Boolean isCrisisActive) { this.isCrisisActive = isCrisisActive; }
+    public String getCrisisSource() { return crisisSource; }
+    public void setCrisisSource(String crisisSource) { this.crisisSource = crisisSource; }
+    public LocalDateTime getCrisisRaisedAt() { return crisisRaisedAt; }
+    public void setCrisisRaisedAt(LocalDateTime crisisRaisedAt) { this.crisisRaisedAt = crisisRaisedAt; }
 }

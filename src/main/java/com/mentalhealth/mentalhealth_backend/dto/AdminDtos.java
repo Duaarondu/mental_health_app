@@ -29,6 +29,7 @@ public final class AdminDtos {
             long aiChatsLast7Days,
             long aiMessagesLast7Days,
             long aiCrisisFlagsLast7Days,
+            long journalCrisisFlagsLast7Days,
             long callsLast7Days,
             List<WeekCount> newAccountsByWeek) {
     }

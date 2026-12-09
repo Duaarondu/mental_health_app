@@ -46,7 +46,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 
 ### Patients
 - ✅ **Mood check-in** (1–5) once a day
-- ✅ **Private journal**: entries are encrypted before they're saved
+- ✅ **Private journal**: entries are encrypted before they're saved. If an entry sounds like the person may be in danger, our crisis check shows them 988 and other support right away and alerts their therapist and the admins (who are told an entry was flagged, never what it says)
 - ✅ **Book and cancel sessions** with verified therapists (30 or 50 minutes), choosing from the therapist's open times for the next two weeks
 - ✅ **Messages** with their therapist (the therapist writes first)
 - ✅ **MindCare Assistant**: an AI chat in the bottom-right corner, with crisis checks in front of it
@@ -63,7 +63,8 @@ MindCare connects students with licensed therapists and gives them daily tools t
 ### Therapists
 - ✅ Dashboard with their schedule
 - ✅ **Available hours**: set their weekly hours (with breaks); patients can only book inside them
-- ✅ **Crisis alerts** from their own patients, marked as followed up when handled
+- ✅ **Crisis alerts** from their own patients (from "Need help now" or a flagged journal entry), marked as followed up when handled
+- ✅ **Clinical notes**: one note per session; the patient's whole care team (every therapist with a session with them) can read them. Patients can't
 - ✅ Messages to their patients
 - ✅ **Video call** with a patient for a booked session
 - ✅ Must be verified by an admin before patients can book them
@@ -72,6 +73,8 @@ MindCare connects students with licensed therapists and gives them daily tools t
 - ✅ **Report**: accounts, sessions, crisis alerts, AI chat use and new accounts per week (counts only), printable
 - ✅ **Verify therapists** (or remove verification); patients can only book verified therapists
 - ✅ **Suspend and restore accounts**: a suspended person is signed out everywhere and can't sign in
+- ✅ **Crisis alerts**: every open alert, including patients with no therapist yet, with "Mark as followed up"
+- ✅ **Clinical notes**: admins can read therapists' notes; each time asks for a reason and goes in the activity log
 - ✅ **Activity log**: every admin action is recorded (who, what, when, why)
 - Admins never see journals, messages or chats
 
@@ -106,7 +109,7 @@ MindCare connects students with licensed therapists and gives them daily tools t
 | Therapy scheduling | ✅ book | ✅ set hours, see schedule | — | ✅ |
 | Live sessions in the browser | ✅ | ✅ | — | ✅ Encrypted video call (WebRTC), audio-only fallback |
 | Community discussion threads | ✅ | ✅ | ✅ moderate | Not started |
-| Therapist session notes | — | ✅ | — | Table ready (`SESSION_NOTES`), not built yet |
+| Therapist session notes | — | ✅ care team | ✅ read, logged | ✅ Encrypted, one note per session |
 | User and system administration | — | — | ✅ | ✅ Verify therapists, suspend accounts, activity log, report |
 
 ### What changed from the proposal
@@ -260,8 +263,10 @@ Mental health data is sensitive, so privacy was a main goal from the proposal on
 | What we protect | How |
 |---|---|
 | **Passwords** | Stored only as BCrypt hashes |
-| **Journals, messages, AI chats** | Encrypted (AES-256-GCM) before they reach the database |
-| **Who sees what** | Patients only see their own data; therapists only see their own patients; anonymous users show only a nickname |
+| **Journals, messages, AI chats, clinical notes** | Encrypted (AES-256-GCM) before they reach the database |
+| **Who sees what** | Patients only see their own data; therapists only see their own patients (clinical notes: the patient's care team); anonymous users show only a nickname |
+| **Crisis checks on journals** | Run on our own server; journal text is never sent to an AI service. Alerts say an entry was flagged, never what it says |
+| **Admin access to notes** | Every time an admin opens a patient's clinical notes, it's written to the activity log with their reason |
 | **Logins** | Secure session cookie (HttpOnly, SameSite=Strict, HTTPS-only when live), 8-hour timeout |
 | **Guessing and spam** | 5 wrong passwords lock a username for 15 minutes; limits on new accounts, upcoming sessions (3) and AI messages (20 an hour) |
 | **Secrets** | Kept in Google Secret Manager and Vercel, never in GitHub. The live server refuses to start without its encryption key and demo password |
@@ -311,6 +316,22 @@ A **Join call** button appears on a booked session from 10 minutes before it sta
 
 Calls between some networks (school or office Wi-Fi, some phone networks) can't connect directly and need a relay ("TURN") server, which passes the encrypted audio along without being able to hear it. We use Metered's free Open Relay (20 GB a month): `CALL_TURN_URL` (one or more `turn:`/`turns:` addresses, separated by commas), `CALL_TURN_USERNAME` and `CALL_TURN_CREDENTIAL`, all kept in Secret Manager.
 
+### Clinical notes
+
+- A therapist presses **Notes** on a session in their schedule (or picks a patient under **Clinical notes**) and writes the note for that session. Saving again updates it; only the author can edit.
+- **Care team:** every therapist with a scheduled or completed session with the patient can read all of that patient's notes. A cancelled booking doesn't count.
+- **Admins** can read notes from the admin dashboard. They give a reason, and each view goes into `ADMIN_ACTION_LOG` as "Read clinical notes".
+- Notes live in `SESSION_NOTES` (one per appointment), encrypted like the journal. Patients never see them.
+
+### Crisis checks on journal entries
+
+1. When a patient saves a journal entry, the server runs the same crisis check the AI assistant uses (`CrisisDetector`, about 100 patterns) **before** encrypting it. Nothing is sent to Gemini.
+2. On a match, the entry is marked (`JOURNAL_ENTRY.flaggedCrisis`) and a crisis alert is raised (`CLIENT_PROFILE.isCrisisActive`, with `crisisSource = "Journal"`).
+3. **The patient** sees 988, text 988, 741741 and 911 right under the journal, and who was told.
+4. **Their therapist(s)** see "wrote a journal entry that our crisis check flagged" in Crisis alerts, with Send follow-up.
+5. **Admins** see every open alert, so patients with no therapist yet still get a follow-up.
+6. Whoever follows up presses **Mark as followed up**; that clears it for everyone. Admin closes are logged.
+
 ### Admin
 
 Admins sign in from **"Sign in as admin"** under the login form. Nobody can sign up as an admin:
@@ -321,9 +342,11 @@ What admins can do:
 - **Report** with counts of accounts, sessions, open crisis alerts, AI chat use, voice calls and new accounts per week. **Print report** gives a clean printout.
 - **Verify therapists** or remove verification. This fills in `THERAPIST_PROFILE.verifiedBy` and `verifiedAt`.
 - **Suspend or restore accounts** (`USER.isActive`). Suspending signs the person out everywhere at once. Admins can't suspend themselves or other admins.
-- **Activity log**: every change goes into `ADMIN_ACTION_LOG`, with an optional reason.
+- **Crisis alerts**: every open alert (button or flagged journal entry) and which therapist can see it. Closing one is logged.
+- **Clinical notes**: read a patient's notes after giving a reason; every view is logged.
+- **Activity log**: every change, and every time notes are read, goes into `ADMIN_ACTION_LOG`, with an optional reason.
 
-Admins only ever see counts and account details: journals, messages and AI chats stay encrypted and private.
+Admins never see journals, messages or AI chats: they stay encrypted and private.
 
 ---
 
@@ -352,7 +375,7 @@ The tables are in [`database/schema.sql`](database/schema.sql). A change needs t
 1. Update `schema.sql` (used for brand-new databases).
 2. Add a numbered file in `database/migrations/` for the live database, and run it **before** deploying code that needs it:
    ```
-   bash database/migrations/run-on-cloud-sql.sh database/migrations/003_next_version.sql
+   bash database/migrations/run-on-cloud-sql.sh database/migrations/004_notes_and_journal_alerts.sql
    ```
    You only need your `gcloud` login, no database password.
 
@@ -360,6 +383,7 @@ The tables are in [`database/schema.sql`](database/schema.sql). A change needs t
 |---|---|
 | `002_follow_up_messages.sql` | Therapist ↔ patient messages |
 | `003_next_version.sql` | Tables for the AI assistant, voice calls and admin, plus account and therapist-verification columns. Safe to run again |
+| `004_notes_and_journal_alerts.sql` | `SESSION_NOTES.updatedAt`, `JOURNAL_ENTRY.flaggedCrisis`, `CLIENT_PROFILE.crisisSource` and `crisisRaisedAt`. Safe to run again |
 
 | Table group | Tables |
 |---|---|
@@ -416,7 +440,7 @@ The account is created the next time the server starts. Changing the secret late
 
 | What | How |
 |---|---|
-| **Backend** (92 tests) | Run `./mvnw verify`. Covers sign-up and login, lockout, rate limits, booking rules, journal encryption, messages, the AI assistant (using a fake AI, so no real calls), admin rules (only admins, verification, suspending, the log) voice calls (who can join and when, signals, leaving, clean-up) and available hours (saving, checking, open times, booking inside the hours) |
+| **Backend** (112 tests) | Run `./mvnw verify`. Covers sign-up and login, lockout, rate limits, booking rules, journal encryption, messages, the AI assistant (using a fake AI, so no real calls), admin rules (only admins, verification, suspending, the log) voice calls (who can join and when, signals, leaving, clean-up) and available hours (saving, checking, open times, booking inside the hours), clinical notes (care team only, encrypted, admin views logged) and journal crisis checks (flagging, alerts to therapist and admins, closing them) |
 | **Crisis detection** | 450+ real-world phrases: 245 of 246 risk phrases caught; 2 of 206 everyday phrases flagged by mistake (a false alarm only shows support numbers) |
 | **Frontend** | Built on every pull request. The chat window was checked in a real browser (Playwright) on desktop and phone sizes, including keyboard and screen-reader use |
 | **Database** | `schema.sql` and the migrations were run on a real MySQL-compatible database before merging |
@@ -453,7 +477,7 @@ The account is created the next time the server starts. Changing the secret late
 ## 13. Roadmap
 
 - **Mood trend chart** on the patient dashboard (a "must have" from the proposal)
-- Later: therapist session notes, screening questionnaires, community discussion threads
+- Later: screening questionnaires, community discussion threads
 
 ---
 
@@ -489,7 +513,7 @@ The account is created the next time the server starts. Changing the secret late
 | POST | `/api/appointments` | Patients | `{therapistId, scheduledTime: "2026-11-20T15:00", duration: 30 or 50}`. Rejects past times, times outside the therapist's hours, unverified therapists and double bookings |
 | POST | `/api/appointments/{id}/cancel` | That patient or therapist | Cancel a scheduled session |
 | GET | `/api/journal` | Patients | Their own check-ins and journal entries, newest first |
-| POST | `/api/journal` | Patients | `{moodScore: 1-5, content}`. Empty `content` = a quick mood check-in. Text is encrypted before it's saved |
+| POST | `/api/journal` | Patients | `{moodScore: 1-5, content}`. Empty `content` = a quick mood check-in. Text is crisis-checked, then encrypted. Returns `flagged` and `careTeamNotified` |
 | DELETE | `/api/journal/{id}` | That patient | Delete one of their entries |
 | GET | `/api/messages` | Signed in | My follow-up conversations, with unread counts |
 | GET | `/api/messages/{otherUserId}` | Patient or therapist in that conversation | One conversation; marks the other person's messages read |
@@ -499,8 +523,11 @@ The account is created the next time the server starts. Changing the secret late
 | POST | `/api/chatbot/messages` | Patients | `{conversationId (null = new chat), content}` (max 1,000 characters, 20 per hour). Returns the reply and `crisis` |
 | DELETE | `/api/chatbot/conversations/{id}` | That patient | Delete a chat |
 | POST | `/api/crisis/alert` | Patients | "Let my therapist know": sets `CLIENT_PROFILE.isCrisisActive` |
-| GET | `/api/therapist/alerts` | Therapists | Their patients who asked for help |
+| GET | `/api/therapist/alerts` | Therapists | Their patients with an open alert, with `source` ("Button" or "Journal") and `raisedAt` |
 | POST | `/api/therapist/alerts/{clientId}/resolve` | Therapists | Mark an alert as followed up |
+| GET | `/api/therapist/patients` | Therapists | My patients, with next/last session and note counts |
+| GET | `/api/therapist/patients/{clientId}/notes` | That patient's care team | All clinical notes about the patient, and my sessions with them |
+| PUT | `/api/therapist/appointments/{appointmentId}/note` | That session's therapist | `{content}` (max 10,000 characters). Write or update my note |
 | POST | `/api/calls/appointments/{appointmentId}/join` | That patient or therapist | Join (or rejoin) the voice call for a session, from 10 minutes before it starts. Returns the call id and connection details |
 | GET | `/api/calls/{callId}?after={id}` | Same | New signals for my browser, and whether the other person is in the call |
 | POST | `/api/calls/{callId}/signals` | Same | `{type: Offer, Answer, IceCandidate or Hangup, payload}` for the other browser (expires after 2 minutes) |
@@ -513,6 +540,10 @@ The account is created the next time the server starts. Changing the secret late
 | POST | `/api/admin/users/{id}/suspend` | Admins | `{reason}` Block sign-in and sign the person out everywhere |
 | POST | `/api/admin/users/{id}/restore` | Admins | Allow sign-in again |
 | GET | `/api/admin/activity` | Admins | The last 100 admin actions |
+| GET | `/api/admin/crisis-alerts` | Admins | Every open crisis alert |
+| POST | `/api/admin/crisis-alerts/{clientId}/resolve` | Admins | `{reason}` Close an alert after following up (logged) |
+| GET | `/api/admin/notes` | Admins | Patients who have clinical notes (counts only) |
+| POST | `/api/admin/patients/{clientId}/notes` | Admins | `{reason}` Read a patient's clinical notes (logged every time) |
 
 ### Settings (environment variables)
 

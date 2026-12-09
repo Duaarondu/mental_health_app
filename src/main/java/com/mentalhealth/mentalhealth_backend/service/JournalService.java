@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mentalhealth.mentalhealth_backend.chatbot.CrisisDetector;
 import com.mentalhealth.mentalhealth_backend.dto.JournalDtos.JournalEntryDto;
 import com.mentalhealth.mentalhealth_backend.model.JournalEntry;
 import com.mentalhealth.mentalhealth_backend.model.User;
@@ -21,6 +22,10 @@ import com.mentalhealth.mentalhealth_backend.repository.UserRepository;
  *
  * - Patients see and delete only their own entries. Therapists can't read them.
  * - Journal text is encrypted before it is saved (JournalCrypto).
+ * - Before encrypting, our crisis check (CrisisDetector) looks at the text on the server. Nothing is
+ *   sent to an AI service. On a match the entry is flagged, the patient is shown crisis support
+ *   right away, and a crisis alert goes to their therapist(s) and the admins. They are told that an
+ *   entry was flagged and when, never what it says.
  */
 @Service
 @Transactional
@@ -34,14 +39,18 @@ public class JournalService {
     private final JournalEntryRepository journalRepository;
     private final UserRepository userRepository;
     private final JournalCrypto crypto;
+    private final CrisisDetector crisisDetector;
+    private final CrisisService crisisService;
     private final ZoneId zone;
 
     public JournalService(JournalEntryRepository journalRepository, UserRepository userRepository,
-            JournalCrypto crypto,
+            JournalCrypto crypto, CrisisDetector crisisDetector, CrisisService crisisService,
             @Value("${app.time-zone:America/New_York}") String timeZone) {
         this.journalRepository = journalRepository;
         this.userRepository = userRepository;
         this.crypto = crypto;
+        this.crisisDetector = crisisDetector;
+        this.crisisService = crisisService;
         this.zone = ZoneId.of(timeZone);
     }
 
@@ -62,12 +71,21 @@ public class JournalService {
         entry.setEntryDate(LocalDateTime.now(zone).withNano(0));
         entry.setMoodScore(moodScore.floatValue());
         entry.setEncryptedContent(crypto.encrypt(text));
-        return toDto(journalRepository.save(entry));
+        boolean crisis = !text.isEmpty() && crisisDetector.isCrisis(text);
+        entry.setFlaggedCrisis(crisis);
+        JournalEntry saved = journalRepository.save(entry);
+
+        if (!crisis) {
+            return toDto(saved, List.of());
+        }
+        log.info("Journal entry {} matched the crisis check; alert raised for client {}",
+                saved.getEntryId(), clientId);
+        return toDto(saved, crisisService.raiseFromJournal(clientId).therapistNames());
     }
 
     @Transactional(readOnly = true)
     public List<JournalEntryDto> listFor(Integer clientId) {
-        return journalRepository.findForClient(clientId).stream().map(this::toDto).toList();
+        return journalRepository.findForClient(clientId).stream().map(e -> toDto(e, List.of())).toList();
     }
 
     public void delete(Integer clientId, Integer entryId) {
@@ -77,7 +95,7 @@ public class JournalService {
         journalRepository.delete(entry);
     }
 
-    private JournalEntryDto toDto(JournalEntry e) {
+    private JournalEntryDto toDto(JournalEntry e, List<String> careTeamNotified) {
         String text;
         try {
             text = crypto.decrypt(e.getEncryptedContent());
@@ -85,6 +103,7 @@ public class JournalService {
             log.warn("Journal entry {} could not be decrypted", e.getEntryId());
             text = UNREADABLE;
         }
-        return new JournalEntryDto(e.getEntryId(), e.getEntryDate(), Math.round(e.getMoodScore()), text);
+        return new JournalEntryDto(e.getEntryId(), e.getEntryDate(), Math.round(e.getMoodScore()), text,
+                e.isFlaggedCrisis(), careTeamNotified);
     }
 }
